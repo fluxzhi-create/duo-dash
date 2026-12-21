@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#140f33">
 <title>Duo Dash</title>
-<meta name="claude:search" content="Duo Dash is a two-lane reflex arcade game where you steer two glowing ships at once by tapping the left or right half of the screen, collecting diamond gems and dodging spiked mines across five themed maps with synthesized electronic music. A classic mode keeps the pure dual-control rules; a creative mode adds power-ups, a fever meter, random events like mirrored controls and fog, coins, missions and a skin shop, including a curly-haired puppy skin that turns gems into bones.">
+<meta name="claude:search" content="Duo Dash is a two-lane reflex arcade game where you steer two glowing ships at once by tapping the left or right half of the screen, collecting diamond gems and dodging spiked mines across five themed maps with synthesized electronic music. A classic mode keeps the pure dual-control rules; a creative mode adds power-ups, a fever meter, random events like mirrored controls and fog, coins, missions and a skin shop, including a curly-haired puppy skin named Mumu that turns gems into bones.">
 <style>
   :root { --a: #ff3d8b; --b: #21e6c1; --ui: #fff; --safe-top: env(safe-area-inset-top, 0px); --safe-bot: env(safe-area-inset-bottom, 0px); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -78,7 +78,7 @@
   .bigbtn.ghost { background: rgba(255,255,255,.14); color: #fff; }
   .pupWrap { position: relative; margin: -10px 0 -14px; }
   #mascot { width: 96px; height: 96px; display: block; cursor: pointer; }
-  #woof { position: absolute; right: -34px; top: 4px; font-weight: 900; font-size: 18px; opacity: 0; background: #fff; color: #222; padding: 3px 9px; border-radius: 12px 12px 12px 2px; }
+  #woof { position: absolute; right: -70px; white-space: nowrap; top: 4px; font-weight: 900; font-size: 18px; opacity: 0; background: #fff; color: #222; padding: 3px 9px; border-radius: 12px 12px 12px 2px; }
   #woof.show { animation: woof .9s ease-out; }
   @keyframes woof { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
   /* 模式切换 */
@@ -164,7 +164,7 @@
     <h1><span class="a">DUO</span><br><span class="b">DASH</span></h1>
     <p>双 行 疾 驰</p>
   </div>
-  <div class="pupWrap"><canvas id="mascot" aria-label="小狗"></canvas><span id="woof">汪！</span></div>
+  <div class="pupWrap"><canvas id="mascot" aria-label="牧牧"></canvas><span id="woof">牧牧：汪！</span></div>
   <div class="mapPick">
     <button class="arrow" id="prevMap" aria-label="上一张地图">‹</button>
     <div class="card" id="mapCard">
@@ -230,7 +230,7 @@
       · <b>狂热条</b>：吃晶石攒满后进入狂热，得分翻倍，能撞碎尖刺雷<br>
       · <b>随机事件</b>：镜像反转、晶石雨、极速冲刺、迷雾<br>
       · 吃晶石、完成任务赚 <b style="color:#ffd54a">◆ 晶币</b>，在飞梭库换外观<br>
-      · 在飞梭库选<b>小狗</b>，晶石会变成骨头 🦴
+      · 在飞梭库选<b>牧牧</b>（小狗），晶石会变成骨头 🦴
     </div>
     <button class="bigbtn" id="helpClose">知道了</button>
   </div>

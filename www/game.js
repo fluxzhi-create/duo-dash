@@ -21,7 +21,7 @@
   // ================= 创意版内容定义 =================
   const SKINS = [
     { id: 'dart', name: '疾风飞梭', price: 0 },
-    { id: 'pup', name: '小狗', price: 0 },
+    { id: 'pup', name: '牧牧', price: 0 },
     { id: 'ufo', name: '星际飞碟', price: 150 },
     { id: 'paper', name: '纸飞机', price: 300 },
     { id: 'comet', name: '小彗星', price: 500 },
@@ -132,7 +132,7 @@
     x.bezierCurveTo(-w * 0.5, -h * 0.02, -w * 0.32, -h * 0.32, 0, -h / 2);
     x.closePath();
   }
-  // 小狗：白色卷毛、深棕色大耳朵、一侧眼睛有棕色斑、黑鼻子，脖子上戴着车道颜色的项圈
+  // 牧牧（小狗）：白色卷毛、深棕色大耳朵、一侧眼睛有棕色斑、黑鼻子，脖子上戴着车道颜色的项圈
   const FUR = '#f4f1ec', BROWN = '#4b2e25', BROWN2 = '#6a4334';
   function drawPup(x, w, col, blink = false) {
     const r = w * 0.5;
@@ -945,7 +945,7 @@
     buildSprites(); initDeco(); renderMenu(); Music.sfxUi();
     if (menuMusicStarted) Music.play(SONGS[map.id], 0);
   }
-  // 菜单上的小狗吉祥物：轻轻晃动、偶尔眨眼，点一下会叫
+  // 菜单上的牧牧吉祥物：轻轻晃动、偶尔眨眼，点一下会叫
   const mascot = el('mascot'), mctx = mascot.getContext('2d');
   let woofT = 0;
   function drawMascot() {
