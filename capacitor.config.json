@@ -1,0 +1,11 @@
+{
+  "appId": "com.example.duodash",
+  "appName": "Duo Dash",
+  "webDir": "www",
+  "backgroundColor": "#140d36",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}
