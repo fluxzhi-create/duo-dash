@@ -8,6 +8,7 @@ const Music = (() => {
   let level = 0;            // 0 菜单（轻）  1 开局  2 中段  3 高潮
   let melody = [];          // 预生成的 8 小节旋律（每格 16 分音符，null 为休止）
   let musicOn = true, sfxOn = true;
+  let tempo = 1;            // 速度倍率（慢动作道具会把它调低）
 
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -188,7 +189,7 @@ const Music = (() => {
   }
 
   function scheduleStep(s, t) {
-    const sp = 60 / cfg.bpm / 4;            // 16 分音符时长
+    const sp = 60 / (cfg.bpm * tempo) / 4;            // 16 分音符时长
     const i = s % 16, bar = Math.floor(s / 16);
     const L = level;
     const swing = (i % 2 === 1) ? sp * (cfg.swing || 0) : 0;
@@ -231,7 +232,7 @@ const Music = (() => {
 
   function tick() {
     if (!playing || !ctx) return;
-    const sp = 60 / cfg.bpm / 4;
+    const sp = 60 / (cfg.bpm * tempo) / 4;
     while (nextTime < ctx.currentTime + 0.15) {
       scheduleStep(step, nextTime);
       nextTime += sp; step++;
@@ -299,6 +300,51 @@ const Music = (() => {
     pluck(t, 84, 0.12, 'triangle', sfxBus);
   }
   function resetCombo() { combo = 0; }
+  function setTempo(m) { tempo = m; }
+
+  // 创意模式音效
+  function arp(notes, gap, wave, vol) {
+    if (!ctx || !sfxOn) return;
+    const t = ctx.currentTime;
+    notes.forEach((m, i) => pluck(t + i * gap, m, vol, wave, sfxBus));
+  }
+  const sfxPower = () => arp([72, 76, 79, 84], 0.05, 'square', 0.16);
+  const sfxGold = () => arp([84, 88, 91, 96, 100], 0.035, 'triangle', 0.2);
+  const sfxShield = () => arp([91, 79, 91], 0.06, 'triangle', 0.2);
+  const sfxEvent = () => arp([76, 71, 76, 71], 0.11, 'square', 0.12);
+  const sfxMission = () => arp([67, 72, 76, 79, 84, 88], 0.06, 'triangle', 0.18);
+  function sfxFever() {
+    if (!ctx || !sfxOn) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.5);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(6000, t + 0.5);
+    env(g, t, 0.01, 0.25, 0.6);
+    o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + 0.7);
+    arp([72, 76, 79, 84, 88, 91], 0.045, 'square', 0.12);
+  }
+  // 合成的小狗叫声："汪！"
+  function sfxBark() {
+    if (!ctx || !sfxOn) return;
+    const t = ctx.currentTime;
+    [0, 0.17].forEach((d, i) => {
+      const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(i ? 520 : 600, t + d); o.frequency.exponentialRampToValueAtTime(i ? 300 : 340, t + d + 0.11);
+      f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 2.5;
+      env(g, t + d, 0.008, 0.5, 0.12);
+      o.connect(f); f.connect(g); g.connect(sfxBus); o.start(t + d); o.stop(t + d + 0.16);
+      const n = noise(t + d, 0.08), nf = ctx.createBiquadFilter(), ng = ctx.createGain();
+      nf.type = 'bandpass'; nf.frequency.value = 1800; env(ng, t + d, 0.002, 0.18, 0.06);
+      n.connect(nf); nf.connect(ng); ng.connect(sfxBus);
+    });
+  }
+  function sfxSmash() {
+    if (!ctx || !sfxOn) return;
+    const t = ctx.currentTime, n = noise(t, 0.15), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    f.type = 'bandpass'; f.frequency.value = 2500; env(g, t, 0.002, 0.4, 0.12);
+    n.connect(f); f.connect(g); g.connect(sfxBus);
+    pluck(t, 96, 0.12, 'square', sfxBus);
+  }
 
   function setMusic(on) { musicOn = on; if (ctx) musicBus.gain.setValueAtTime(on && playing ? 0.5 : 0, ctx.currentTime); }
   function setSfx(on) { sfxOn = on; if (ctx) sfxBus.gain.setValueAtTime(on ? 0.75 : 0, ctx.currentTime); }
@@ -308,7 +354,7 @@ const Music = (() => {
   // 仅用于开发时录制试听
   function debugStream() { init(); const d = ctx.createMediaStreamDestination(); master.connect(d); return d.stream; }
 
-  return { debugStream, unlock, play, stop, setLevel, sfxCollect, sfxCrash, sfxSwitch, sfxUi, resetCombo, setMusic, setSfx, suspend, resume,
+  return { debugStream, unlock, play, stop, setLevel, sfxCollect, sfxCrash, sfxSwitch, sfxUi, resetCombo, setTempo, sfxPower, sfxGold, sfxShield, sfxEvent, sfxMission, sfxFever, sfxSmash, sfxBark, setMusic, setSfx, suspend, resume,
     get level() { return level; } };
 })();
 

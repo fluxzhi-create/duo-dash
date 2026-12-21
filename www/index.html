@@ -76,6 +76,64 @@
   .panel .row { justify-content: center; }
   .bigbtn { display: block; width: 200px; margin: 10px auto 0; padding: 14px; border-radius: 30px; background: #fff; color: #222; font-weight: 800; font-size: 18px; }
   .bigbtn.ghost { background: rgba(255,255,255,.14); color: #fff; }
+  .pupWrap { position: relative; margin: -10px 0 -14px; }
+  #mascot { width: 96px; height: 96px; display: block; cursor: pointer; }
+  #woof { position: absolute; right: -34px; top: 4px; font-weight: 900; font-size: 18px; opacity: 0; background: #fff; color: #222; padding: 3px 9px; border-radius: 12px 12px 12px 2px; }
+  #woof.show { animation: woof .9s ease-out; }
+  @keyframes woof { 0% { opacity: 0; transform: translateY(6px) scale(.7); } 15% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+  /* 模式切换 */
+  .seg { display: flex; background: rgba(0,0,0,.3); border-radius: 26px; padding: 4px; border: 1px solid rgba(255,255,255,.15); }
+  .seg button { padding: 9px 22px; border-radius: 22px; font-weight: 800; font-size: 15px; opacity: .7; min-height: 40px; }
+  .seg button.on { background: #fff; color: #1a1340; opacity: 1; }
+  .modeDesc { font-size: 13px; opacity: .75; margin-top: -8px; min-height: 18px; }
+  .coins { position: fixed; top: calc(var(--safe-top) + 14px); right: 16px; padding: 7px 14px; border-radius: 20px; background: rgba(0,0,0,.3); font-weight: 800; color: #ffd54a; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .icon { position: relative; }
+  .icon .dot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; background: #ffd54a; display: none; }
+  .icon .dot.show { display: block; }
+
+  /* 创意版 HUD */
+  #cHud { display: none; padding: 6px 18px 0; pointer-events: none; }
+  #cHud.show { display: block; }
+  #feverBar { height: 8px; border-radius: 5px; background: rgba(255,255,255,.15); overflow: hidden; position: relative; }
+  #feverBar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--a), var(--b)); transition: width .15s; }
+  #feverBar.on i { background: linear-gradient(90deg,#ff3d3d,#ffd54a,#4dff88,#4dc3ff,#c34dff); background-size: 200% 100%; animation: rainbow .6s linear infinite; }
+  @keyframes rainbow { to { background-position: 200% 0; } }
+  .hudRow { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 6px; gap: 8px; }
+  .hudRow small { font-size: 11px; opacity: .7; letter-spacing: 1px; }
+  #powers { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1.5px solid var(--c, #fff); color: var(--c, #fff); }
+  .pill.ev { --c: #fff; background: rgba(255,255,255,.18); }
+  #hudCoins { color: #ffd54a; font-weight: 800; font-size: 14px; white-space: nowrap; }
+
+  /* 事件横幅 */
+  #banner { position: fixed; left: 0; right: 0; top: 30%; text-align: center; pointer-events: none; opacity: 0; transform: scale(.7); }
+  #banner.show { animation: bannerIn 2.2s ease-out forwards; }
+  #banner b { display: block; font-size: 40px; font-weight: 900; text-shadow: 0 0 24px var(--a), 0 4px 12px rgba(0,0,0,.5); }
+  #banner span { display: inline-block; margin-top: 8px; font-size: 15px; padding: 6px 14px; border-radius: 16px; background: rgba(0,0,0,.4); }
+  @keyframes bannerIn { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.08); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20px); } }
+
+  /* 结算页的晶币 */
+  #overCoins { display: none; margin: -8px 0 16px; font-size: 15px; }
+  #overCoins.show { display: block; }
+  #overCoins b { color: #ffd54a; }
+  #overCoins .done { color: #7dffb2; font-size: 13px; margin-top: 6px; }
+  .overMode { font-size: 12px; opacity: .6; letter-spacing: 2px; margin-bottom: 4px; }
+
+  /* 商店 / 任务 */
+  .wide { width: min(92vw, 380px); max-height: 82vh; overflow-y: auto; }
+  .panel .sub { opacity: .75; margin: -6px 0 14px; font-size: 14px; }
+  #skinGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-bottom: 8px; }
+  .skin { background: rgba(255,255,255,.08); border-radius: 16px; padding: 8px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid transparent; }
+  .skin canvas { width: 64px; height: 64px; }
+  .skin b { font-size: 13px; }
+  .skin span { font-size: 12px; opacity: .85; }
+  .skin.on { border-color: #fff; }
+  .skin.buy span { color: #ffd54a; font-weight: 800; }
+  .skin.poor { opacity: .5; }
+  #shopTip { min-height: 20px; font-size: 13px; color: #ffd54a; margin-bottom: 4px; }
+  #missionList { list-style: none; padding: 0; margin: 0 0 14px; text-align: left; }
+  #missionList li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 15px; }
+  #missionList b { color: #ffd54a; white-space: nowrap; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
 </style>
 </head>
@@ -88,7 +146,12 @@
     <button id="pauseBtn" aria-label="暂停"><i></i><i></i></button>
     <div id="score">0</div>
   </div>
+  <div id="cHud">
+    <div id="feverBar"><i id="feverFill"></i></div>
+    <div class="hudRow"><div id="powers"></div><div id="hudCoins">◆ 0</div></div>
+  </div>
 </div>
+<div id="banner"><b id="bannerTitle"></b><span id="bannerSub"></span></div>
 
 <div id="ready" class="layer">
   <div class="half"><b>👆</b>点左边<br>控制左侧</div>
@@ -96,10 +159,12 @@
 </div>
 
 <div id="menu" class="layer show">
+  <div class="coins" id="menuCoins">◆ 0</div>
   <div class="title">
     <h1><span class="a">DUO</span><br><span class="b">DASH</span></h1>
     <p>双 行 疾 驰</p>
   </div>
+  <div class="pupWrap"><canvas id="mascot" aria-label="小狗"></canvas><span id="woof">汪！</span></div>
   <div class="mapPick">
     <button class="arrow" id="prevMap" aria-label="上一张地图">‹</button>
     <div class="card" id="mapCard">
@@ -111,11 +176,15 @@
     <button class="arrow" id="nextMap" aria-label="下一张地图">›</button>
   </div>
   <div class="bottom">
+    <div class="seg" id="modeSeg"><button id="modeClassic" data-m="classic">经典版</button><button id="modeCreative" data-m="creative">创意版</button></div>
+    <div class="modeDesc" id="modeDesc"></div>
     <button class="play" id="playBtn" aria-label="开始"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z" fill="#222"/></svg></button>
     <div class="best" id="menuBest"></div>
     <div class="row">
       <button class="icon" id="musicBtn" aria-label="音乐"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></button>
       <button class="icon" id="sfxBtn" aria-label="音效"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
+      <button class="icon" id="shopBtn" aria-label="飞梭库"><svg viewBox="0 0 24 24"><path d="M12 2c3 2.5 4.5 6 4.5 10.5L12 17l-4.5-4.5C7.5 8 9 4.5 12 2z"/><circle cx="12" cy="9.5" r="1.8"/><path d="M7.5 12.5 5 15l2.5 1M16.5 12.5 19 15l-2.5 1M10 19.5l2 2.5 2-2.5"/></svg></button>
+      <button class="icon" id="missionBtn" aria-label="任务"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><i class="dot" id="missionDot"></i></button>
       <button class="icon" id="helpBtn" aria-label="玩法"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
     </div>
   </div>
@@ -131,11 +200,13 @@
 
 <div id="over" class="layer">
   <div class="panel">
+    <div class="overMode" id="overMode"></div>
     <h2 id="overTitle">撞上了！</h2>
     <div class="why" id="overWhy"></div>
     <div class="stats"><span>分数</span><b id="overScore">0</b><span>最高分</span><b id="overBest">0</b></div>
     <div class="newbest" id="newBest">★ 新纪录 ★</div>
     <div class="unlock" id="unlockMsg"></div>
+    <div id="overCoins"></div>
     <button class="play" id="retryBtn" aria-label="再来一次"><svg viewBox="0 0 24 24" style="margin:0"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="#222" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="row">
       <button class="icon" id="homeBtn" aria-label="主页"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8M5 10v10h14V10"/></svg></button>
@@ -144,16 +215,43 @@
 </div>
 
 <div id="help" class="layer">
-  <div class="panel" style="max-width:320px">
+  <div class="panel wide">
     <h2>玩法</h2>
     <div style="text-align:left;line-height:1.7;font-size:16px;margin-bottom:18px">
       · 你同时驾驶<b style="color:var(--a)">左</b>、<b style="color:var(--b)">右</b>两艘飞梭<br>
       · 点屏幕左半边 / 右半边，让对应飞梭换道<br>
       · <b>◆ 能量晶石</b>：必须吃到，漏掉就结束<br>
       · <b>✸ 尖刺雷</b>：千万别碰<br>
-      · 速度会越来越快，分数越高解锁越多地图
+      · 速度会越来越快，分数越高解锁越多地图（创意版门槛是经典版的 3 倍）
+      <div style="margin-top:12px;font-weight:800;color:#ffd54a">创意版额外玩法</div>
+      · <b>道具</b>：护盾（挡一次）、磁铁（自动吸晶石）、慢动作、双倍得分<br>
+      · <b>金晶石</b>：+3 分、+5 晶币，漏掉不算输<br>
+      · <b>漂移雷</b>：带虚线圈和箭头，会突然换道<br>
+      · <b>狂热条</b>：吃晶石攒满后进入狂热，得分翻倍，能撞碎尖刺雷<br>
+      · <b>随机事件</b>：镜像反转、晶石雨、极速冲刺、迷雾<br>
+      · 吃晶石、完成任务赚 <b style="color:#ffd54a">◆ 晶币</b>，在飞梭库换外观<br>
+      · 在飞梭库选<b>小狗</b>，晶石会变成骨头 🦴
     </div>
     <button class="bigbtn" id="helpClose">知道了</button>
+  </div>
+</div>
+
+<div id="shop" class="layer">
+  <div class="panel wide">
+    <h2>飞梭库</h2>
+    <div class="sub">拥有 <b id="shopCoins" style="color:#ffd54a">◆ 0</b> · 外观两种模式通用</div>
+    <div id="skinGrid"></div>
+    <div id="shopTip"></div>
+    <button class="bigbtn" id="shopClose">返回</button>
+  </div>
+</div>
+
+<div id="missions" class="layer">
+  <div class="panel wide">
+    <h2>任务</h2>
+    <div class="sub">在创意版中完成，领取晶币奖励</div>
+    <ul id="missionList"></ul>
+    <button class="bigbtn" id="missionClose">返回</button>
   </div>
 </div>
 
