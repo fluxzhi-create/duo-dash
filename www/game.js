@@ -441,7 +441,7 @@
   let lastT = performance.now(), clock = 0;
   // 创意版状态
   let fever = 0, feverMeter = 0, powers = {}, shields = [false, false], ev = null, nextEventAt = Infinity;
-  let level = 0, prog = 0, evQ = null, evQT = 0, lastEv = null;     // 难度阶梯：当前等级、进度（晶石数）、排队要介绍的事件
+  let level = 0, prog = 0, evQ = [], evQT = 0, lastEv = null;       // 难度阶梯：当前等级、进度（晶石数）、排队要介绍的新事件（先进先出：连升两级也不会漏掉介绍）
   let powerGap = 0, runCoins = 0, run = {}, doneThisRun = [];
 
   const el = id => document.getElementById(id);
@@ -467,7 +467,7 @@
     spawnIn = [H * 0.35, H * 0.6];
     lastType = [null, null];
     fever = 0; feverMeter = 0; powers = {}; shields = [false, false]; ev = null; nextEventAt = Infinity;
-    level = 0; prog = 0; evQ = null; evQT = 0; lastEv = null; fx.length = 0;
+    level = 0; prog = 0; evQ = []; evQT = 0; lastEv = null; fx.length = 0;
     powerGap = H * 1.5; runCoins = 0; doneThisRun = [];
     run = { gems: 0, score: 0, power: 0, fever: 0, gold: 0, events: 0, shield: 0, smash: 0 };
     Music.setTempo(1);
@@ -586,7 +586,7 @@
     level++;
     banner(`Lv.${level + 1} · ${nx.name}`, nx.sub, 2.2);
     Music.sfxLevel(); haptic('light');
-    if (nx.ev) { evQ = nx.ev; evQT = 2.4; }
+    if (nx.ev) { if (!evQ.length) evQT = 2.4; evQ.push(nx.ev); }   // 等升级横幅过去再介绍；前面还有没介绍的就排在后面
     if (level === LEVELS.length - 1) nextEventAt = Math.min(nextEventAt, prog + 10);
     updateHud(true);
   }
@@ -742,7 +742,7 @@
   function updateEvent(dt) {
     if (!ev) {
       if (fever > 0) return;
-      if (evQ) { evQT -= dt; if (evQT <= 0) { startEvent(evQ); evQ = null; } return; }
+      if (evQ.length) { evQT -= dt; if (evQT <= 0) { startEvent(evQ.shift()); evQT = 2.4; } return; }   // 介绍完一个，下一个在它结束 2.4 秒后再来
       if (prog >= nextEventAt) {
         const pool = Object.keys(EVENTS).filter(k => evUnlocked(k) && k !== lastEv);
         if (pool.length) startEvent(pool[Math.floor(Math.random() * pool.length)]);
@@ -1484,7 +1484,7 @@
   window.__duo = {
     get state() { return state; }, get score() { return score; }, get objs() { return objs; },
     get fever() { return fever; }, get death() { return { reason: deathReason, obj: crashAt || missedObj }; }, get powers() { return powers; }, get ev() { return ev; }, get run() { return run; },
-    get level() { return level; }, get prog() { return prog; }, get speed() { return speed; }, get style() { return style.id; }, get pending() { return spriteJobs.length; },
+    get level() { return level; }, get prog() { return prog; }, get evQ() { return evQ.slice(); }, get speed() { return speed; }, get style() { return style.id; }, get pending() { return spriteJobs.length; },
     setProg(n) { while (prog < n) gainProg(); },
     players, MAPS, steer, startGame, changeMap, setMode, openHelp, setHelpTab, openShop, save,
     setSkins(l, r) { save.skinL = l; save.skinR = r; buildSprites(); },
