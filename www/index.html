@@ -7,13 +7,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#140f33">
 <title>Duo Dash</title>
-<meta name="claude:search" content="Duo Dash is a two-lane reflex arcade game where you steer two glowing ships at once by tapping the left or right half of the screen, collecting diamond gems and dodging spiked mines across five themed maps with synthesized electronic music. A classic mode keeps the pure dual-control rules; a creative mode adds power-ups, a fever meter, random events like mirrored controls and fog, coins, missions and a skin shop, including a curly-haired puppy skin named Mumu that turns gems into bones.">
+<meta name="claude:search" content="Duo Dash is a two-lane reflex arcade game where you steer two ships at once by tapping the left or right half of the screen, collecting diamond gems and dodging spiked mines. Its five maps each have their own art style and original synthesized soundtrack: neon city, a hand-drawn doodle notebook, an anime sky with cel-shaded clouds, a Chinese ink-wash landscape and a pixel-art meadow. A classic mode keeps the pure dual-control rules; a creative mode climbs a nine-level difficulty ladder that adds power-ups, gold gems, drifting mines and random events like gem rain, fog, rush and mirrored controls one at a time, plus coins, missions and a skin shop with a curly-haired puppy skin named Mumu that turns gems into bones.">
 <style>
   :root { --a: #ff3d8b; --b: #21e6c1; --ui: #fff; --safe-top: env(safe-area-inset-top, 0px); --safe-bot: env(safe-area-inset-bottom, 0px); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #000; touch-action: none; overscroll-behavior: none;
     font-family: -apple-system, "SF Pro Rounded", "PingFang SC", "Helvetica Neue", sans-serif; color: var(--ui); }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #tint { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s;
+    background: linear-gradient(160deg, rgba(255,70,170,.11), rgba(90,200,255,.07) 50%, rgba(255,215,70,.11)); }
+  html.fever #tint { opacity: 1; animation: tintPulse 1.2s ease-in-out infinite alternate; }
+  @keyframes tintPulse { from { opacity: .55; } to { opacity: 1; } }
   .layer { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
   .layer.show { display: flex; }
   .layer > * { pointer-events: auto; }
@@ -63,7 +67,7 @@
   @keyframes blink { 50% { opacity: .35; } }
 
   /* 暂停 / 结束 */
-  .panel { text-align: center; padding: 28px 30px; border-radius: 26px; background: rgba(10,8,30,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); min-width: 260px; }
+  .panel { text-align: center; padding: 28px 30px; border-radius: 26px; background: var(--panel, rgba(10,8,30,.72)); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); min-width: 260px; }
   .panel h2 { margin: 0 0 14px; font-size: 40px; font-weight: 900; }
   .panel .why { opacity: .7; margin: -8px 0 14px; font-size: 14px; }
   .stats { display: grid; grid-template-columns: auto auto; gap: 6px 26px; justify-content: center; font-size: 18px; margin-bottom: 22px; }
@@ -102,6 +106,10 @@
   .hudRow small { font-size: 11px; opacity: .7; letter-spacing: 1px; }
   #powers { display: flex; flex-wrap: wrap; gap: 6px; }
   .pill { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 12px; background: rgba(0,0,0,.35); border: 1.5px solid var(--c, #fff); color: var(--c, #fff); }
+  .hudL { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+  #hudLv { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 900; padding: 4px 10px 4px 6px; border-radius: 12px; background: var(--chip, rgba(0,0,0,.35)); white-space: nowrap; }
+  #hudLv i { width: 13px; height: 13px; border-radius: 50%; background: conic-gradient(currentColor calc(var(--p, 0) * 360deg), rgba(140,140,140,.4) 0);
+    -webkit-mask: radial-gradient(circle, transparent 3.2px, #000 3.8px); mask: radial-gradient(circle, transparent 3.2px, #000 3.8px); }
   .pill.ev { --c: #fff; background: rgba(255,255,255,.18); }
   #hudCoins { color: #ffd54a; font-weight: 800; font-size: 14px; white-space: nowrap; }
 
@@ -185,13 +193,95 @@
   .swap i { font-style: normal; opacity: .55; font-weight: 800; }
   .swap div { margin-left: 6px; }
   .note { font-size: 12.5px; line-height: 1.6; opacity: .9; background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+  /* 难度阶梯：3×3 格，越往后底色越亮一点 */
+  .ladder { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; text-align: center; }
+  .ladder > div { background: rgba(255,255,255,.05); border-radius: 12px; padding: 6px 2px; }
+  .ladder > div:nth-child(n+4) { background: rgba(255,255,255,.08); }
+  .ladder > div:nth-child(n+7) { background: rgba(255,255,255,.12); }
+  .ladder canvas { width: 38px; height: 38px; display: block; margin: 0 auto 1px; }
+  .ladder b { display: block; font-size: 12px; }
+  .ladder span { display: block; font-size: 10.5px; opacity: .65; }
   /* 飞梭库预览 */
   #shopPreview { display: block; width: 100%; height: 148px; border-radius: 16px; margin: 0 0 6px; border: 1px solid rgba(255,255,255,.12); }
   .cap { font-size: 12.5px; opacity: .85; min-height: 18px; margin-bottom: 10px; }
+  /* ================= 画风主题：主页、HUD、横幅跟着地图的画风换样子（弹出的面板统一是深色底白字）================= */
+  /* 亮底地图（手绘、水墨）：深色字、浅色卡片 */
+  html[data-ui="light"] { --ui: #2b2722; --chip: rgba(255,255,255,.75); }
+  html[data-ui="light"] #pauseBtn i { background: var(--ui); }
+  html[data-ui="light"] #score { text-shadow: 0 2px 0 rgba(255,255,255,.75); }
+  html[data-ui="light"] .arrow { background: rgba(0,0,0,.07); }
+  html[data-ui="light"] .card { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.14); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html[data-ui="light"] .card .dots i { background: rgba(0,0,0,.18); }
+  html[data-ui="light"] .card .dots i.on { background: var(--ui); }
+  html[data-ui="light"] #menu .play { background: var(--ui); box-shadow: 0 0 0 8px rgba(0,0,0,.07), 0 8px 24px rgba(0,0,0,.18); }
+  html[data-ui="light"] #menu .play svg path { fill: #fbf7ec; }
+  html[data-ui="light"] #menu .icon { background: rgba(0,0,0,.07); }
+  html[data-ui="light"] #menu .icon svg { stroke: var(--ui); }
+  html[data-ui="light"] #menu .icon .dot { background: #e09a00; }
+  html[data-ui="light"] #menu .seg { background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.14); }
+  html[data-ui="light"] #menu .seg button.on { background: var(--ui); color: #fbf7ec; }
+  html[data-ui="light"] .coins { background: rgba(255,255,255,.72); color: #9a6a00; }
+  html[data-ui="light"] #feverBar { background: rgba(0,0,0,.1); }
+  html[data-ui="light"] .pill { background: rgba(255,255,255,.8); color: var(--ui); }
+  html[data-ui="light"] .pill.ev { background: rgba(0,0,0,.08); --c: var(--ui); }
+  html[data-ui="light"] #hudCoins { color: #9a6a00; }
+  html[data-ui="light"] #banner b { color: var(--ui); text-shadow: 0 0 12px rgba(255,255,255,.95), 0 2px 0 rgba(255,255,255,.85); }
+  html[data-ui="light"] #banner span { background: rgba(255,255,255,.82); color: var(--ui); }
+
+  /* 手绘涂鸦本：手写体、手画的歪边框、铅笔描影 */
+  html[data-style="sketch"] { --panel: rgba(46,42,36,.93); }
+  html[data-style="sketch"] .title h1 { font-family: "Chalkboard SE", "Marker Felt", "Comic Sans MS", "HanziPen SC", cursive; font-style: normal; letter-spacing: 1px; transform: rotate(-3deg); }
+  html[data-style="sketch"] .title h1 span { text-shadow: 3px 3px 0 var(--ui); }
+  html[data-style="sketch"] #score, html[data-style="sketch"] #banner b, html[data-style="sketch"] .card .name, html[data-style="sketch"] .title p { font-family: "Chalkboard SE", "Marker Felt", "Comic Sans MS", "HanziPen SC", sans-serif; }
+  html[data-style="sketch"] .card, html[data-style="sketch"] #menu .icon, html[data-style="sketch"] .arrow { border: 2px solid var(--ui); border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
+  html[data-style="sketch"] .card { transform: rotate(-.6deg); }
+  html[data-style="sketch"] #menu .seg { border: 2px solid var(--ui); }
+  html[data-style="sketch"] #menu .play { border-radius: 52% 48% 50% 46% / 48% 52% 46% 50%; box-shadow: 3px 4px 0 rgba(0,0,0,.18); }
+
+  /* 水墨山水：衬线 + 楷体、像卷轴的上下墨线、朱红点睛 */
+  html[data-style="ink"] { --ui: #1d1b18; --panel: rgba(29,27,24,.9); }
+  html[data-style="ink"] .title h1 { font-family: "Baskerville", "Georgia", "Times New Roman", serif; font-weight: 700; letter-spacing: 4px; }
+  html[data-style="ink"] .title h1 .a { color: #1d1b18; text-shadow: 0 0 1px rgba(29,27,24,.5); }
+  html[data-style="ink"] .title h1 .b { color: var(--a); text-shadow: 0 0 1px rgba(150,40,20,.5); }
+  html[data-style="ink"] .title p, html[data-style="ink"] .card .name, html[data-style="ink"] #banner b, html[data-style="ink"] #score { font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "STSong", serif; }
+  html[data-style="ink"] .card { background: rgba(255,255,255,.38); border: 0; border-top: 2px solid rgba(29,27,24,.65); border-bottom: 2px solid rgba(29,27,24,.65); border-radius: 3px; }
+  html[data-style="ink"] #menu .play { box-shadow: 0 0 0 6px rgba(29,27,24,.08), 0 0 0 7px rgba(29,27,24,.25); }
+
+  /* 动漫晴空：白字 + 深蓝粗描边，像动画片头的标题 */
+  html[data-style="anime"] { --panel: rgba(22,36,92,.88); --chip: rgba(18,40,110,.42); }
+  html[data-style="anime"] .title h1 { font-family: "Arial Rounded MT Bold", -apple-system, "PingFang SC", sans-serif; }
+  html[data-style="anime"] .title h1 span { color: #fff; -webkit-text-stroke: 2.5px #1d2550; paint-order: stroke fill; }
+  html[data-style="anime"] .title h1 .a { text-shadow: 0 5px 0 var(--a); }
+  html[data-style="anime"] .title h1 .b { text-shadow: 0 5px 0 var(--b); }
+  html[data-style="anime"] #score, html[data-style="anime"] #banner b { -webkit-text-stroke: 2px #1d2550; paint-order: stroke fill; text-shadow: 0 3px 0 #1d2550; }
+  html[data-style="anime"] .best, html[data-style="anime"] .modeDesc, html[data-style="anime"] .title p, html[data-style="anime"] #ready .half, html[data-style="anime"] .card { text-shadow: 0 1px 2px #1d2550, 0 0 6px rgba(29,37,80,.55); }
+  html[data-style="anime"] .best, html[data-style="anime"] .modeDesc { text-shadow: 0 1px 2px #1d2550, 0 0 4px #1d2550, 0 0 10px rgba(29,37,80,.6); opacity: 1; }
+  html[data-style="pixel"] .best, html[data-style="pixel"] .modeDesc, html[data-style="pixel"] .title p { opacity: 1; }
+  html[data-style="anime"] .card { background: rgba(18,40,110,.34); border: 2px solid rgba(255,255,255,.65); }
+  html[data-style="anime"] #menu .icon, html[data-style="anime"] .arrow, html[data-style="anime"] #menu .seg { background: rgba(18,40,110,.4); border: 2px solid rgba(255,255,255,.6); }
+  html[data-style="anime"] #menu .play { box-shadow: 0 0 0 6px rgba(255,255,255,.4), 0 7px 0 #1d2550; }
+  html[data-style="anime"] #pauseBtn i { box-shadow: 0 0 0 1.5px #1d2550; }
+
+  /* 像素原野：等宽字、方角、硬投影 */
+  html[data-style="pixel"] { --panel: rgba(18,38,20,.93); --chip: rgba(12,30,12,.55); }
+  #pxTitle { display: none; margin: 0 auto; image-rendering: crisp-edges; image-rendering: pixelated; }
+  html[data-style="pixel"] .title h1 { display: none; }
+  html[data-style="pixel"] #pxTitle { display: block; }
+  html[data-style="pixel"] #score, html[data-style="pixel"] #banner b, html[data-style="pixel"] .card .en { font-family: "Courier New", ui-monospace, Menlo, monospace; font-style: normal; }
+  html[data-style="pixel"] .card .en { letter-spacing: 2px; }
+  html[data-style="pixel"] #score, html[data-style="pixel"] #banner b { text-shadow: 3px 3px 0 #14240f; }
+  html[data-style="pixel"] .best, html[data-style="pixel"] .modeDesc, html[data-style="pixel"] .title p, html[data-style="pixel"] #ready .half, html[data-style="pixel"] .card { text-shadow: 2px 2px 0 #14240f; }
+  html[data-style="pixel"] .card, html[data-style="pixel"] #menu .icon, html[data-style="pixel"] .arrow, html[data-style="pixel"] #menu .seg, html[data-style="pixel"] #menu .seg button,
+  html[data-style="pixel"] .coins, html[data-style="pixel"] .panel, html[data-style="pixel"] .bigbtn, html[data-style="pixel"] #menu .play, html[data-style="pixel"] .pill, html[data-style="pixel"] #hudLv { border-radius: 0; }
+  html[data-style="pixel"] .card { background: rgba(14,34,14,.5); border: 3px solid #14240f; box-shadow: 4px 4px 0 rgba(20,36,15,.55); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  html[data-style="pixel"] #menu .icon, html[data-style="pixel"] .arrow, html[data-style="pixel"] #menu .seg { background: rgba(14,34,14,.5); border: 3px solid #14240f; }
+  html[data-style="pixel"] #menu .play { border: 4px solid #14240f; box-shadow: 5px 5px 0 #14240f; }
+  html[data-style="pixel"] #mascot { image-rendering: pixelated; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="tint"></div>
 <div id="flash"></div>
 
 <div id="hud" class="layer">
@@ -201,7 +291,7 @@
   </div>
   <div id="cHud">
     <div id="feverBar"><i id="feverFill"></i></div>
-    <div class="hudRow"><div id="powers"></div><div id="hudCoins">◆ 0</div></div>
+    <div class="hudRow"><div class="hudL"><span id="hudLv"><i></i><b id="hudLvT">Lv.1</b></span><div id="powers"></div></div><div id="hudCoins">◆ 0</div></div>
   </div>
 </div>
 <div id="banner"><b id="bannerTitle"></b><span id="bannerSub"></span></div>
@@ -215,6 +305,7 @@
   <div class="coins" id="menuCoins">◆ 0</div>
   <div class="title">
     <h1><span class="a">DUO</span><br><span class="b">DASH</span></h1>
+    <img id="pxTitle" alt="DUO DASH">
     <p>双 行 疾 驰</p>
   </div>
   <div class="pupWrap"><canvas id="mascot" aria-label="牧牧"></canvas><span id="woof">牧牧：汪！</span></div>
@@ -281,6 +372,8 @@
     </div>
 
     <div class="hpage" data-p="1">
+      <div class="hsec">难度阶梯 · 吃晶石升级，每一级只多一样新东西</div>
+      <div class="ladder" id="ladder"></div>
       <div class="hsec">道具 · 碰到就生效</div>
       <div class="grid4">
         <div><canvas data-ico="shield"></canvas><b>护盾</b><span>挡一次</span></div>
@@ -291,12 +384,12 @@
       <div class="hrow"><canvas data-ico="gold"></canvas><div><b>金晶石</b><span>+3 分、+5 晶币，漏掉不算输</span></div></div>
       <div class="hrow"><canvas data-ico="drift"></canvas><div><b>漂移雷</b><span>带虚线圈和箭头，会突然换道</span></div></div>
       <div class="hrow"><canvas data-ico="fever"></canvas><div><b>狂热条</b><span>吃晶石攒满 → 得分翻倍，还能撞碎尖刺雷</span></div></div>
-      <div class="hsec">随机事件 · 出现前有横幅预警</div>
+      <div class="hsec">随机事件 · 先有横幅预警，再倒数 3·2·1</div>
       <div class="grid4">
         <div><canvas data-ico="mirror"></canvas><b>镜像</b><span>左右操作互换</span></div>
         <div><canvas data-ico="meteor"></canvas><b>晶石雨</b><span>漏了不算输</span></div>
-        <div><canvas data-ico="rush"></canvas><b>冲刺</b><span>速度暴涨</span></div>
-        <div><canvas data-ico="fog"></canvas><b>迷雾</b><span>前方看不清</span></div>
+        <div><canvas data-ico="rush"></canvas><b>冲刺</b><span>短暂加速</span></div>
+        <div><canvas data-ico="fog"></canvas><b>迷雾</b><span>上方起雾</span></div>
       </div>
       <div class="hrow"><canvas data-ico="coin"></canvas><div><b>晶币</b><span>吃晶石、做任务赚，去飞梭库换外观</span></div></div>
     </div>
@@ -337,6 +430,7 @@
 </div>
 
 <script src="music.js"></script>
+<script src="styles.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

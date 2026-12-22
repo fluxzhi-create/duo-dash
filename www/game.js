@@ -5,18 +5,21 @@
 
 (() => {
   // ================= 地图 =================
+  // 五张地图五种画风（画风的具体画法在 styles.js）。a / b 是左右两边的颜色，line 是车道线颜色。
   const MAPS = [
-    { id: 'neon', name: '霓虹都市', en: 'NEON CITY', unlock: 0, speed: 1.0,
-      bg: ['#140d36', '#2c1663'], line: '#9b87ff', a: '#ff3d8b', b: '#21e6c1', grid: 'rgba(155,135,255,.10)', deco: 'neon' },
-    { id: 'ocean', name: '深海航道', en: 'DEEP SEA', unlock: 15, speed: 0.95,
-      bg: ['#021627', '#06496a'], line: '#4fd8ff', a: '#ffa53b', b: '#c6ff4d', grid: 'rgba(79,216,255,.06)', deco: 'ocean' },
-    { id: 'desert', name: '落日沙丘', en: 'SUNSET DUNES', unlock: 30, speed: 1.0,
-      bg: ['#2a0f33', '#b0403c'], line: '#ffb27a', a: '#ffe14d', b: '#4de0ff', grid: 'rgba(255,178,122,.08)', deco: 'desert' },
-    { id: 'snow', name: '极光雪原', en: 'AURORA FIELD', unlock: 50, speed: 1.05,
-      bg: ['#08122a', '#1d3a5e'], line: '#a9d8ff', a: '#c18bff', b: '#6dffb0', grid: 'rgba(169,216,255,.07)', deco: 'snow' },
-    { id: 'space', name: '星际穿梭', en: 'HYPERSPACE', unlock: 80, speed: 1.12,
-      bg: ['#04020c', '#160b33'], line: '#6a5cff', a: '#ff6a3d', b: '#3dc8ff', grid: 'rgba(106,92,255,.06)', deco: 'space' },
+    { id: 'neon', name: '霓虹都市', en: 'NEON CITY', tag: '霓虹科技', unlock: 0, speed: 1.0,
+      bg: ['#140d36', '#2c1663'], line: '#9b87ff', a: '#ff3d8b', b: '#21e6c1', grid: 'rgba(155,135,255,.10)', theme: '#140f33' },
+    { id: 'sketch', name: '涂鸦本', en: 'DOODLE BOOK', tag: '手绘', unlock: 15, speed: 0.97,
+      bg: ['#fbf7ec', '#f3ecd9'], line: '#5a5246', a: '#f0465a', b: '#2f8fe0', theme: '#fbf7ec' },
+    { id: 'anime', name: '晴空之上', en: 'SKY HIGH', tag: '动漫', unlock: 30, speed: 1.0,
+      bg: ['#2a72d4', '#bfe6ff'], line: '#ffffff', a: '#ff5d8f', b: '#ffb21e', theme: '#2a72d4' },
+    { id: 'ink', name: '水墨山水', en: 'INK & MIST', tag: '水墨', unlock: 50, speed: 1.04,
+      bg: ['#f4eddc', '#ebe1c9'], line: '#2a2723', a: '#d6402c', b: '#2c6b9b', theme: '#f4eddc' },
+    { id: 'pixel', name: '像素原野', en: 'PIXEL MEADOW', tag: '像素', unlock: 80, speed: 1.1,
+      bg: ['#56b054', '#48a04a'], line: '#d6e2ac', a: '#ff4f3a', b: '#2c8cff', theme: '#56b054' },
   ];
+  // 旧版地图（深海 / 沙丘 / 雪原 / 星际）换成了新画风：每张图的最高分搬到同一位置的新图上
+  const OLD_IDS = { ocean: 'sketch', desert: 'anime', snow: 'ink', space: 'pixel' };
 
   // ================= 创意版内容定义 =================
   const SKINS = [
@@ -33,12 +36,26 @@
     slow: { name: '慢动作', dur: 6, col: '#7ad7ff', desc: '世界变慢' },
     double: { name: '双倍', dur: 8, col: '#9dff6a', desc: '得分翻倍' },
   };
+  // 随机事件。warn：横幅预警多久后开始；cd：开始前在屏幕中间倒数 3·2·1
   const EVENTS = {
-    mirror: { name: '⇄ 镜像反转', sub: '左右操作互换', dur: 8 },
-    meteor: { name: '晶石雨', sub: '漏掉不算输，尽情吃', dur: 7 },
-    rush: { name: '极速冲刺', sub: '速度暴涨，坚持住', dur: 6 },
-    fog: { name: '迷雾来袭', sub: '前方视野受限', dur: 8 },
+    mirror: { name: '⇄ 镜像反转', sub: '左右操作互换', dur: 6, warn: 2.6, cd: true },
+    meteor: { name: '晶石雨', sub: '漏掉不算输，尽情吃', dur: 7, warn: 1.6 },
+    rush: { name: '极速冲刺', sub: '速度加快，坚持住', dur: 5, warn: 2.6, cd: true },
+    fog: { name: '迷雾来袭', sub: '上方会被雾遮住', dur: 7, warn: 2.6, cd: true },
   };
+  // 创意版难度阶梯：按吃到的晶石数升级（晶石雨里吃的不算），每一级只多一样新东西
+  const LEVELS = [
+    { at: 0, name: '热身', sub: '先熟悉节奏：只有晶石和尖刺雷', icon: 'lv1' },
+    { at: 15, name: '道具', sub: '道具出现了：碰到就生效', icon: 'shield' },
+    { at: 30, name: '金晶石', sub: '金晶石 +3 分，漏掉也不算输', icon: 'gold' },
+    { at: 45, name: '晶石雨', sub: '第一个随机事件：尽情吃', icon: 'meteor', ev: 'meteor' },
+    { at: 60, name: '漂移雷', sub: '带箭头的尖刺雷会突然换道', icon: 'drift' },
+    { at: 80, name: '迷雾', sub: '新事件：上方会起雾', icon: 'fog', ev: 'fog' },
+    { at: 100, name: '冲刺', sub: '新事件：一小段加速', icon: 'rush', ev: 'rush' },
+    { at: 120, name: '镜像', sub: '新事件：左右操作互换', icon: 'mirror', ev: 'mirror' },
+    { at: 140, name: '全开', sub: '所有玩法随机出现，冲高分吧！', icon: 'fever' },
+  ];
+  const LV_POWER = 1, LV_GOLD = 2, LV_DRIFT = 4;
   const MISSION_POOL = [
     { k: 'gems', ns: [20, 35, 50], text: n => `单局吃到 ${n} 颗晶石`, reward: n => n * 2 },
     { k: 'score', ns: [30, 50, 80], text: n => `单局得分达到 ${n}`, reward: n => n * 2 },
@@ -72,6 +89,12 @@
     missions: store.get('missions', null),
   };
   if (!save.skins.includes('pup')) save.skins.push('pup');   // 小狗皮肤免费送给所有玩家
+  // 旧地图的最高分搬到同一位置的新画风地图上（第一次打开新版时做一次）
+  ['best', 'bestC'].forEach(k => {
+    const t = save[k]; let moved = false;
+    for (const o in OLD_IDS) if (o in t) { t[OLD_IDS[o]] = Math.max(t[OLD_IDS[o]] || 0, t[o]); delete t[o]; moved = true; }
+    if (moved) store.set(k, t);
+  });
   // 左右两边可以装不同的外观（旧存档只有一个 skin，两边都沿用它）
   save.skinL = store.get('skinL', save.skin);
   save.skinR = store.get('skinR', save.skin);
@@ -100,6 +123,9 @@
   const g = cvs.getContext('2d', { alpha: false }) || cvs.getContext('2d');   // 不透明画布：每帧合成更省
   let W = 0, H = 0, dpr = 1, laneW = 0, playerY = 0, shipW = 0, shipH = 0, objR = 0;
   let map = MAPS[save.map];
+  let style = Styles.get(map.id);                 // 当前地图的画风（具体画法在 styles.js）
+  const view = { W: 0, H: 0, dpr: 1, laneW: 0 };  // 交给画风的视图尺寸
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
   let sprites = {};
   let ox = 0, oy = 0;            // 屏幕震动的偏移量
   const hd = () => Math.min(window.devicePixelRatio || 1, 3);   // 界面里的小插图按真实清晰度画
@@ -114,17 +140,18 @@
     shipH = shipW * 1.6;
     objR = Math.min(laneW * 0.2, 22);
     playerY = H * 0.78;
+    view.W = W; view.H = H; view.dpr = dpr; view.laneW = laneW;
     buildSprites();
-    initDeco();
     players.forEach(p => { p.x = p.tx = laneX(p.side, p.lane); });
     if (shown.has('shop')) buildPreview();
   }
 
-  // ================= 预渲染精灵（带发光，性能更好）=================
+  // ================= 预渲染精灵 =================
+  // 画布边长取整数（而且是偶数）个像素：贴到屏幕上不会被重新采样，边缘更清楚，像素风也能对齐像素格
   function makeSprite(size, draw, r = dpr) {
-    const pad = 18, s = size + pad * 2;
+    const n = Math.ceil((size + 36) * r / 2) * 2, s = n / r;
     const c = document.createElement('canvas');
-    c.width = Math.ceil(s * r); c.height = Math.ceil(s * r);
+    c.width = c.height = n;
     const x = c.getContext('2d'); x.scale(r, r); x.translate(s / 2, s / 2);
     draw(x);
     return { c, s };
@@ -145,7 +172,7 @@
   function drawPup(x, w, col, blink = false) {
     const r = w * 0.5;
     // 发光
-    x.shadowColor = col; x.shadowBlur = 16;
+    glow(x, col, 16);
     x.beginPath(); x.arc(0, 0, r * 1.05, 0, 7); x.fillStyle = FUR; x.fill(); x.shadowBlur = 0;
     // 头部卷毛轮廓
     x.fillStyle = FUR;
@@ -189,7 +216,7 @@
   // 飞梭外观（也用于商店预览）
   function drawShip(x, skin, w, h, col) {
     if (skin === 'pup') { drawPup(x, w * 1.25, col); return; }
-    x.shadowColor = col; x.shadowBlur = 16; x.fillStyle = col;
+    glow(x, col, 16); x.fillStyle = col;
     if (skin === 'ufo') {
       x.beginPath(); x.ellipse(0, h * 0.05, w * 0.62, h * 0.26, 0, 0, Math.PI * 2); x.fill();
       x.shadowBlur = 0;
@@ -242,28 +269,29 @@
   }
   // 能量晶石；牧牧那一边换成同色的骨头
   function drawGem(x, r, col, pup) {
-    x.shadowColor = col; x.shadowBlur = 14;
+    glow(x, col, 14);
     if (pup) { bone(x, r * 1.1, col, 'rgba(255,255,255,.7)'); x.shadowBlur = 0; return; }
     diamond(x, r, col); x.shadowBlur = 0;
     x.beginPath(); x.moveTo(0, -r); x.lineTo(r * 0.8, 0); x.lineTo(0, 0); x.lineTo(-r * 0.8, 0); x.closePath();
     x.fillStyle = 'rgba(255,255,255,.35)'; x.fill();
     diamond(x, r * 0.42, '#fff');
   }
-  function drawMine(x, r, col) {
+  // 尖刺雷：霓虹风是同色发光的刺；其他画风用画风给的深色刺 + 浅色芯（look），中间一点车道颜色，一眼就能和晶石分开
+  function drawMine(x, r, col, look) {
     const n = 8;
-    x.shadowColor = col; x.shadowBlur = 12;
+    glow(x, col, 12);
     x.beginPath();
     for (let i = 0; i < n * 2; i++) {
       const a = i * Math.PI / n - Math.PI / 2, rr = i % 2 ? r * 0.62 : r;
       i ? x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : x.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
     }
-    x.closePath(); x.fillStyle = col; x.fill(); x.shadowBlur = 0;
-    x.beginPath(); x.arc(0, 0, r * 0.42, 0, Math.PI * 2); x.fillStyle = '#16102e'; x.fill();
-    x.beginPath(); x.arc(0, 0, r * 0.18, 0, Math.PI * 2); x.fillStyle = col; x.fill();
+    x.closePath(); x.fillStyle = look ? look.spike : col; x.fill(); x.shadowBlur = 0;
+    x.beginPath(); x.arc(0, 0, r * 0.42, 0, Math.PI * 2); x.fillStyle = look ? look.core : '#16102e'; x.fill();
+    x.beginPath(); x.arc(0, 0, r * (look ? 0.25 : 0.18), 0, Math.PI * 2); x.fillStyle = col; x.fill();
   }
   // 金晶石：带光芒的金色大晶石（牧牧那边是金骨头）
   function drawGold(x, r, pup) {
-    x.shadowColor = '#ffd54a'; x.shadowBlur = 22;
+    glow(x, '#ffd54a', 22);
     if (pup) { bone(x, r * 1.15, '#ffc21a', '#fff7d6'); x.shadowBlur = 0; return; }
     x.strokeStyle = 'rgba(255,230,140,.8)'; x.lineWidth = 2;
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; x.beginPath(); x.moveTo(Math.cos(a) * r * 1.25, Math.sin(a) * r * 1.25); x.lineTo(-Math.cos(a) * r * 1.25, -Math.sin(a) * r * 1.25); x.stroke(); }
@@ -274,190 +302,130 @@
   // 道具：彩色圆形徽章
   function drawBadge(x, kind, r) {
     const col = POWERS[kind].col;
-    x.shadowColor = col; x.shadowBlur = 18;
+    glow(x, col, 18);
     x.beginPath(); x.arc(0, 0, r, 0, 7); x.fillStyle = col; x.fill(); x.shadowBlur = 0;
     x.beginPath(); x.arc(0, 0, r * 0.82, 0, 7); x.fillStyle = 'rgba(20,12,45,.55)'; x.fill();
     powerIcon(x, kind, r * 1.25);
   }
+  // ================= 画风精灵 =================
+  // 同一套“基础造型”（上面这些画法）交给 styles.js 加工成各个画风的样子：霓虹风直接发光；
+  // 手绘 = 彩铅排线 + 抖动的铅笔线（3 帧轮换），动漫 = 赛璐璐上色 + 粗描边，水墨 = 淡彩 + 毛笔勾边，像素 = 整格像素 + 1 像素描边。
+  // 加工比较慢：底图马上画好（主页要用），飞梭 / 晶石排队在空闲帧里做，开局前一定全部做完；做过的会缓存，切回来不用重做。
+  let glowOn = true;
+  function glow(x, col, b) { if (glowOn) { x.shadowColor = col; x.shadowBlur = b; } }
+  const spriteCache = new Map();
+  let spriteJobs = [];
+  function styled(key, size, draw, info, r = dpr) {
+    const k = style.id + '|' + (style.key || '') + '|' + r + '|' + key;
+    let sp = spriteCache.get(k);
+    if (sp) return sp;
+    glowOn = style.glow;
+    sp = makeSprite(size, draw, r);
+    glowOn = true;
+    if (!style.glow) { const f = style.finish(sp.c, r, info); sp = { c: f.c, v: f.v, s: sp.s }; }
+    if (spriteCache.size >= 72) spriteCache.delete(spriteCache.keys().next().value);
+    spriteCache.set(k, sp);
+    return sp;
+  }
   function buildSprites() {
-    sprites = {};
-    txtCache.clear();                // 飘字小图跟着清晰度一起重做
+    style = Styles.get(map.id);
+    style.build(view, map);
+    txtCache.clear();                // 飘字小图跟着画风 / 清晰度一起重做
+    buildFx();
+    buildThumb();
+    const root = document.documentElement;
+    root.style.setProperty('--a', map.a); root.style.setProperty('--b', map.b);
+    root.dataset.style = style.id;   // 主页 / HUD 的配色跟着画风换（见 index.html 的画风主题）
+    root.dataset.ui = style.light ? 'light' : 'dark';
+    if (themeMeta) themeMeta.content = map.theme;
+    if (style.pixel) pixelTitle();
+    sprites = {}; spriteJobs = [];
+    const job = (name, fn) => spriteJobs.push([name, fn]);
+    buildMascot(job);
     ['a', 'b'].forEach((k, side) => {
       const col = map[k], skin = skinOf(side), pup = skin === 'pup';
-      sprites['ship_' + k] = makeSprite(shipH, x => drawShip(x, skin, shipW, shipH, col));
-      sprites['gem_' + k] = makeSprite(objR * 2.4, x => drawGem(x, objR * 1.15, col, pup));
-      sprites['mine_' + k] = makeSprite(objR * 2.4, x => drawMine(x, objR * 1.1, col));
-      sprites['gold_' + k] = makeSprite(objR * 3, x => drawGold(x, objR * 1.35, pup));
+      job('ship_' + k, () => styled(`ship ${skin} ${col} ${shipW}`, shipH, x => drawShip(x, skin, shipW, shipH, col), { kind: 'ship', col }));
+      job('gem_' + k, () => styled(`gem ${pup} ${col} ${objR}`, objR * 2.4, x => drawGem(x, objR * 1.15, col, pup), { kind: 'gem', col, R: objR * 1.15 }));
+      job('mine_' + k, () => styled(`mine ${col} ${objR}`, objR * 2.4, x => drawMine(x, objR * 1.1, col, style.mine), { kind: 'mine', col }));
+      job('gold_' + k, () => styled(`gold ${pup} ${objR}`, objR * 3, x => drawGold(x, objR * 1.35, pup), { kind: 'gold', col: '#ffc21a', R: objR * 1.35 }));
     });
-    Object.keys(POWERS).forEach(kind => { sprites['pw_' + kind] = makeSprite(objR * 2.6, x => drawBadge(x, kind, objR * 1.2)); });
-    buildBg();
-    buildMascot();
-    document.documentElement.style.setProperty('--a', map.a);
-    document.documentElement.style.setProperty('--b', map.b);
+    Object.keys(POWERS).forEach(kind => job('pw_' + kind, () => styled(`pw ${kind} ${objR}`, objR * 2.6, x => drawBadge(x, kind, objR * 1.2), { kind: 'power', col: POWERS[kind].col })));
+  }
+  // 像素风的主页标题：用小字号写在很小的画布上，切掉半透明的边，加 1 像素深色描边和投影，再按整数倍放大显示
+  let pxTitleKey = '';
+  function pixelTitle() {
+    const key = map.a + map.b + H; if (key === pxTitleKey) return; pxTitleKey = key;
+    const fs = 13, lines = [['DUO', map.a], ['DASH', map.b]], font = `900 ${fs}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+    const c = document.createElement('canvas'), x = c.getContext('2d');
+    x.font = font;
+    const tw = Math.ceil(Math.max(...lines.map(l => x.measureText(l[0]).width))) + 6, th = fs * 2 + 8;
+    c.width = tw; c.height = th;
+    x.font = font; x.textAlign = 'center'; x.textBaseline = 'top';
+    lines.forEach(([t, col], i) => { x.fillStyle = col; x.fillText(t, tw / 2, 2 + i * (fs + 3)); });
+    const img = x.getImageData(0, 0, tw, th), d = img.data;
+    for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 120 ? 255 : 0;
+    x.putImageData(img, 0, 0);
+    const sil = document.createElement('canvas'); sil.width = tw; sil.height = th;
+    const sx = sil.getContext('2d'); sx.drawImage(c, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#14240f'; sx.fillRect(0, 0, tw, th);
+    const oc = document.createElement('canvas'); oc.width = tw + 4; oc.height = th + 4;
+    const o = oc.getContext('2d');
+    o.drawImage(sil, 3, 3);                                                   // 投影
+    [[0, 1], [2, 1], [1, 0], [1, 2]].forEach(([dx, dy]) => o.drawImage(sil, dx, dy));   // 描边
+    o.drawImage(c, 1, 1);
+    const k = H > 760 ? 3 : H > 600 ? 2.5 : 2, im = el('pxTitle');
+    im.src = oc.toDataURL(); im.style.width = oc.width * k + 'px'; im.style.height = oc.height * k + 'px';
+  }
+  // 做排队的加工：budget = 这一帧最多花几毫秒（至少做一个）；Infinity = 一次做完
+  function runSpriteJobs(budget) {
+    const t0 = performance.now();
+    while (spriteJobs.length) {
+      const [name, fn] = spriteJobs.shift();
+      const v = fn(); if (name) sprites[name] = v;
+      if (performance.now() - t0 > budget) break;
+    }
   }
   // 贴精灵：直接设置变换矩阵（不用 save/restore），之后回到带震动偏移的基础变换
+  let boil = 0;                      // 手绘风“线条抖动”这一刻轮到第几帧
   function blit(name, x, y, rot = 0, scale = 1, alpha = 1) {
     const sp = sprites[name]; if (!sp) return;
-    const k = dpr * scale, c = rot ? Math.cos(rot) * k : k, s = rot ? Math.sin(rot) * k : 0;
-    g.setTransform(c, s, -s, c, (x + ox) * dpr, (y + oy) * dpr);
+    const img = sp.v ? sp.v[boil] : sp.c, h = sp.s / 2;
     if (alpha !== 1) g.globalAlpha = alpha;
-    g.drawImage(sp.c, -sp.s / 2, -sp.s / 2, sp.s, sp.s);
+    if (style.pixel) {               // 像素风：不旋转、不缩放，左上角对齐像素格
+      const P = style.P;
+      g.setTransform(dpr, 0, 0, dpr, (Math.round((x - h) / P) * P + ox) * dpr, (Math.round((y - h) / P) * P + oy) * dpr);
+      g.drawImage(img, 0, 0, sp.s, sp.s);
+    } else {
+      const k = dpr * scale, c = rot ? Math.cos(rot) * k : k, s = rot ? Math.sin(rot) * k : 0;
+      g.setTransform(c, s, -s, c, (x + ox) * dpr, (y + oy) * dpr);
+      g.drawImage(img, -h, -h, sp.s, sp.s);
+    }
     if (alpha !== 1) g.globalAlpha = 1;
     g.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
   }
 
-  // ================= 背景（不动的部分预先画好，每帧只贴图）=================
-  let bgLayer = null, glowSp = null, planetSp = null, auroraG = null, fogG = null, slowG = null;
+  // ================= 迷雾 / 慢动作的渐变、地图缩略图 =================
+  const FOG = 0.46;                  // 迷雾只盖住屏幕上面 46%（以前是 62%），留出反应时间
+  let fogG = null, slowG = null, thumb = null, scroll = 0;
+  const rand = (a, b) => a + Math.random() * (b - a);
   function offCanvas(w, h, r = dpr) {
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.ceil(w * r)); c.height = Math.max(1, Math.ceil(h * r));
     const x = c.getContext('2d'); x.scale(r, r);
     return [c, x];
   }
-  function buildBg() {
-    const [c, x] = offCanvas(W, H);
-    const gr = x.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, map.bg[0]); gr.addColorStop(1, map.bg[1]);
-    x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    if (map.deco === 'desert') {        // 落日：先在透明画布上挖出条纹，再半透明地贴上去
-      const r = W * 0.36, [sc, sx] = offCanvas(r * 2, r * 2);
-      const sg = sx.createLinearGradient(0, 0, 0, r * 2);
-      sg.addColorStop(0, '#ffe58a'); sg.addColorStop(1, '#ff5e62');
-      sx.fillStyle = sg; sx.beginPath(); sx.arc(r, r, r, 0, Math.PI * 2); sx.fill();
-      sx.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < 6; i++) sx.fillRect(0, r * 1.1 + i * r * 0.16, r * 2, 2 + i * 1.6);
-      x.globalAlpha = 0.35; x.drawImage(sc, W / 2 - r, H * 0.2 - r, r * 2, r * 2); x.globalAlpha = 1;
-    }
-    bgLayer = c;
-    // 中央分隔线和它的光晕（shadowBlur 很贵，只画这一次）
-    const gw = 40, [gc, gx] = offCanvas(gw, H);
-    gx.shadowColor = map.line; gx.shadowBlur = 10; gx.fillStyle = map.line; gx.fillRect(gw / 2 - 2, -30, 4, H + 60);
-    glowSp = { c: gc, w: gw };
-    planetSp = null;
-    if (map.deco === 'space') {
-      const pr = W * 0.12, half = pr * 1.85, [pc, px] = offCanvas(half * 2, half * 2);
-      px.translate(half, half);
-      const pg = px.createRadialGradient(-pr * 0.4, -pr * 0.4, pr * 0.1, 0, 0, pr);
-      pg.addColorStop(0, '#6a4cff'); pg.addColorStop(1, '#1a0f45');
-      px.fillStyle = pg; px.beginPath(); px.arc(0, 0, pr, 0, Math.PI * 2); px.fill();
-      px.strokeStyle = 'rgba(160,140,255,.4)'; px.lineWidth = 2;
-      px.beginPath(); px.ellipse(0, 0, pr * 1.7, pr * 0.35, -0.35, 0, Math.PI * 2); px.stroke();
-      planetSp = { c: pc, s: half * 2 };
-    }
-    auroraG = ['rgba(80,255,170,.10)', 'rgba(150,110,255,.10)', 'rgba(80,200,255,.08)'].map(col => {
-      const ag = g.createLinearGradient(0, 0, 0, H * 0.35);
-      ag.addColorStop(0, 'rgba(0,0,0,0)'); ag.addColorStop(1, col);
-      return ag;
-    });
-    fogG = g.createLinearGradient(0, 0, 0, H * 0.62);
-    fogG.addColorStop(0, map.bg[0]); fogG.addColorStop(0.7, map.bg[0] + 'ee'); fogG.addColorStop(1, map.bg[0] + '00');
+  function buildFx() {
+    const fc = style.fogCol || map.bg[0];
+    fogG = g.createLinearGradient(0, 0, 0, H * FOG);
+    fogG.addColorStop(0, fc + 'f2'); fogG.addColorStop(0.6, fc + 'd9'); fogG.addColorStop(1, fc + '00');
     slowG = g.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
     slowG.addColorStop(0, 'rgba(60,180,255,0)'); slowG.addColorStop(1, 'rgba(60,180,255,.22)');
   }
-
-  // 装饰粒子：按远近分 3 组，每组一种颜色，一次画完（不再逐个拼颜色字符串）
-  let deco = [], decoB = [[], [], []], decoStyle = [];
-  let scroll = 0;
-  const rand = (a, b) => a + Math.random() * (b - a);
-  function initDeco() {
-    deco = []; decoB = [[], [], []];
-    const d = map.deco;
-    const n = d === 'space' ? 90 : d === 'snow' ? 70 : d === 'ocean' ? 40 : d === 'desert' ? 50 : 45;
-    for (let i = 0; i < n; i++) {
-      const z = rand(0.3, 1), p = { x: rand(0, W), y: rand(0, H), z, p: rand(0, 6.28), v: 0, b: Math.min(2, Math.floor((z - 0.3) / 0.7 * 3)) };
-      deco.push(p); decoB[p.b].push(p);
-    }
-    decoStyle = [0, 1, 2].map(b => {
-      const z = 0.3 + (b + 0.5) * 0.7 / 3;
-      return {
-        neon: [`rgba(180,160,255,${(0.12 + z * 0.18).toFixed(3)})`, 1],
-        ocean: [`rgba(160,240,255,${(0.15 + z * 0.25).toFixed(3)})`, 1.2],
-        desert: [`rgba(255,210,150,${(0.15 + z * 0.3).toFixed(3)})`, 0],
-        snow: [`rgba(255,255,255,${(0.25 + z * 0.5).toFixed(3)})`, 0],
-        space: [`rgba(200,210,255,${(0.2 + z * 0.6).toFixed(3)})`, z * 1.6],
-      }[d];
-    });
-  }
-  function drawBg(dt, spd, t) {
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.drawImage(bgLayer, 0, 0, W, H);                       // 底图不跟着震动，边缘不会露出上一帧
-    g.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);
-    const d = map.deco, f60 = dt * 60;
-
-    if (d === 'snow') {
-      g.globalCompositeOperation = 'lighter';
-      for (let k = 0; k < 3; k++) {
-        g.beginPath();
-        for (let x = 0; x <= W + 11; x += 12) {
-          const y = H * (0.12 + k * 0.06) + Math.sin(x * 0.012 + t * 0.6 + k * 1.7) * 22 + Math.sin(x * 0.03 + t * 1.1) * 8;
-          x ? g.lineTo(x, y) : g.moveTo(x, y);
-        }
-        g.lineTo(W, 0); g.lineTo(0, 0); g.closePath();
-        g.fillStyle = auroraG[k]; g.fill();
-      }
-      g.globalCompositeOperation = 'source-over';
-    }
-    if (planetSp) {
-      const px = W * 0.78, py = H * 0.16 + (scroll * 0.01) % (H * 1.5);
-      g.drawImage(planetSp.c, px - planetSp.s / 2, py - planetSp.s / 2, planetSp.s, planetSp.s);
-    }
-
-    const gap = 64, off = scroll % gap;
-    g.strokeStyle = map.grid; g.lineWidth = 1;
-    g.beginPath();
-    for (let y = off - gap; y < H; y += gap) { g.moveTo(0, y); g.lineTo(W, y); }
-    g.stroke();
-
-    for (const p of deco) {
-      if (d === 'neon') {
-        p.y += (spd * 1.6 + 260) * p.z * dt;
-        if (p.y > H + 30) { p.y = -30; p.x = rand(0, W); }
-      } else if (d === 'ocean') {
-        p.y -= (40 + 50 * p.z) * dt - spd * 0.25 * dt;
-        p.x += Math.sin(t * 2 + p.p) * 0.3 * f60;
-        if (p.y < -20) { p.y = H + 20; p.x = rand(0, W); }
-        if (p.y > H + 20) p.y = -20;
-      } else if (d === 'desert') {
-        p.y += spd * 0.7 * p.z * dt; p.x += (60 + 80 * p.z) * dt;
-        if (p.x > W + 10) p.x = -10;
-        if (p.y > H + 10) { p.y = -10; p.x = rand(0, W); }
-      } else if (d === 'snow') {
-        p.y += (spd * 0.8 + 40) * p.z * dt; p.x += Math.sin(t + p.p) * 0.4 * f60;
-        if (p.y > H + 10) { p.y = -10; p.x = rand(0, W); }
-      } else {
-        p.v = (spd * 2.2 + 120) * p.z * p.z;
-        p.y += p.v * dt;
-        if (p.y > H + 40) { p.y = -40; p.x = rand(0, W); }
-      }
-    }
-    for (let b = 0; b < 3; b++) {
-      const list = decoB[b], st = decoStyle[b];
-      if (!list.length) continue;
-      g.beginPath();
-      if (d === 'neon') {
-        for (const p of list) { g.moveTo(p.x, p.y); g.lineTo(p.x, p.y + 18 * p.z + spd * 0.03); }
-        g.strokeStyle = st[0]; g.lineWidth = 1; g.stroke();
-      } else if (d === 'ocean') {
-        for (const p of list) { const r = 2 + p.z * 5; g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, Math.PI * 2); }
-        g.strokeStyle = st[0]; g.lineWidth = 1.2; g.stroke();
-      } else if (d === 'desert') {
-        for (const p of list) g.rect(p.x, p.y, 1.5 + p.z * 2.5, 1.5 + p.z);
-        g.fillStyle = st[0]; g.fill();
-      } else if (d === 'snow') {
-        for (const p of list) { const r = 0.8 + p.z * 2.2; g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, Math.PI * 2); }
-        g.fillStyle = st[0]; g.fill();
-      } else {
-        for (const p of list) { g.moveTo(p.x, p.y); g.lineTo(p.x, p.y - p.v * 0.04); }
-        g.strokeStyle = st[0]; g.lineWidth = st[1]; g.stroke();
-      }
-    }
-
-    g.lineWidth = 1.5; g.strokeStyle = map.line; g.globalAlpha = 0.45;
-    g.beginPath(); g.moveTo(laneW, 0); g.lineTo(laneW, H); g.moveTo(laneW * 3, 0); g.lineTo(laneW * 3, H); g.stroke();
-    g.globalAlpha = 0.25; g.fillStyle = map.line; g.fillRect(0, 0, 2, H); g.fillRect(W - 2, 0, 2, H); g.globalAlpha = 1;
-    // 中央分隔：镜像反转时变成闪烁的白色
-    g.drawImage(glowSp.c, W / 2 - glowSp.w / 2, 0, glowSp.w, H);
-    if (ev && ev.on && ev.kind === 'mirror' && Math.sin(t * 14) > 0) { g.fillStyle = '#fff'; g.fillRect(W / 2 - 2, 0, 4, H); }
+  // 把这张地图静止的一帧画到一张 1 倍的小画布上：飞梭库的预览直接拿它当背景
+  function buildThumb() {
+    const [c, x] = offCanvas(W, H, 1), v1 = { W, H, dpr: 1, laneW };
+    const s0 = { t: clock, dt: 0, spd: 0, scroll, fever: false, rush: false, ox: 0, oy: 0 };
+    style.under(x, v1, map, s0); x.setTransform(1, 0, 0, 1, 0, 0); style.back(x, v1, map, s0);
+    thumb = c;
   }
 
   // ================= 游戏状态 =================
@@ -472,12 +440,13 @@
   let deathTimer = 0, deathReason = '', shake = 0, missedObj = null, crashAt = null;
   let lastT = performance.now(), clock = 0;
   // 创意版状态
-  let fever = 0, feverMeter = 0, powers = {}, shields = [false, false], ev = null, nextEventAt = 12;
+  let fever = 0, feverMeter = 0, powers = {}, shields = [false, false], ev = null, nextEventAt = Infinity;
+  let level = 0, prog = 0, evQ = null, evQT = 0, lastEv = null;     // 难度阶梯：当前等级、进度（晶石数）、排队要介绍的事件
   let powerGap = 0, runCoins = 0, run = {}, doneThisRun = [];
 
   const el = id => document.getElementById(id);
   const ui = {};                 // 每帧都要用的元素先存起来
-  ['score', 'feverFill', 'feverBar', 'powers', 'hudCoins'].forEach(id => { ui[id] = el(id); });
+  ['score', 'feverFill', 'feverBar', 'powers', 'hudCoins', 'hudLv', 'hudLvT'].forEach(id => { ui[id] = el(id); });
   const layers = ['hud', 'menu', 'pause', 'over', 'ready', 'help', 'shop', 'missions'];
   const shown = new Set(['menu']);
   function show(...ids) {
@@ -497,7 +466,8 @@
     players.forEach(p => { p.x = p.tx = laneX(p.side, p.lane); p.tilt = 0; });
     spawnIn = [H * 0.35, H * 0.6];
     lastType = [null, null];
-    fever = 0; feverMeter = 0; powers = {}; shields = [false, false]; ev = null; nextEventAt = 12;
+    fever = 0; feverMeter = 0; powers = {}; shields = [false, false]; ev = null; nextEventAt = Infinity;
+    level = 0; prog = 0; evQ = null; evQT = 0; lastEv = null; fx.length = 0;
     powerGap = H * 1.5; runCoins = 0; doneThisRun = [];
     run = { gems: 0, score: 0, power: 0, fever: 0, gold: 0, events: 0, shield: 0, smash: 0 };
     Music.setTempo(1);
@@ -508,11 +478,15 @@
     Music.resetCombo();
   }
 
-  function baseSpeed() { return H * (0.46 + Math.min(score, 130) * 0.0042) * map.speed; }
+  // 速度：经典版按分数涨；创意版按进度（吃到的晶石数）涨、而且更平缓 —— 金晶石、双倍、事件奖励的分数不会让它突然变快
+  function baseSpeed() {
+    if (creative()) return H * (0.44 + Math.min(prog, 160) * 0.003) * map.speed;
+    return H * (0.46 + Math.min(score, 130) * 0.0042) * map.speed;
+  }
   function speedMul() {
     let m = 1;
     if (powers.slow > 0) m *= 0.62;
-    if (ev && ev.on && ev.kind === 'rush') m *= 1.3;
+    if (ev && ev.on && ev.kind === 'rush') m *= 1.2;
     return m;
   }
   function scoreMul() {
@@ -520,13 +494,14 @@
   }
 
   function startGame() {
+    runSpriteJobs(Infinity);         // 这张图的精灵如果还没加工完，开局前一次做完
     resetRun();
     save.plays++; store.set('plays', save.plays);
     if (creative()) { save.playsC++; store.set('playsC', save.playsC); }
     Music.duck(false);
     if (save.plays <= 3) { state = 'ready'; show('hud', 'ready'); Music.play(map.id, 1); }
     else { state = 'play'; show('hud'); Music.play(map.id, 2); }
-    if (creative() && save.playsC <= 2) banner('创意模式', '吃道具 · 攒满狂热条 · 小心随机事件', 2.4);
+    if (creative()) banner('Lv.1 · 热身', save.playsC <= 3 ? '吃晶石升级，每一级解锁一样新玩法' : LEVELS[0].sub, 2.2);
   }
 
   function steer(side) {
@@ -557,29 +532,31 @@
   function spawn(side) {
     const normalGap = H * rand(0.27, 0.46);
     if (!creative()) { push(side, spawnBasic(side)); return normalGap; }
+    const gap = normalGap * (level === 0 ? 1.12 : level === 1 ? 1.06 : 1);   // 前两级间距大一点，热身更从容
 
     if (ev && ev.on && ev.kind === 'meteor') {   // 晶石雨：只下晶石，漏了不算输
       push(side, 'gem', { optional: true });
       return H * rand(0.17, 0.26);
     }
     const r = Math.random();
-    if (score >= 4 && powerGap <= 0 && r < 0.12) {
+    if (level >= LV_POWER && powerGap <= 0 && r < 0.12) {
       const kinds = Object.keys(POWERS).filter(k => !(powers[k] > 0));
       if (kinds.length) {
         push(side, 'power', { kind: kinds[Math.floor(Math.random() * kinds.length)] });
         powerGap = H * rand(2.2, 3.4);
-        return normalGap;
+        return gap;
       }
     }
-    if (score >= 3 && r > 0.9) { push(side, 'gold'); return normalGap; }
+    if (level >= LV_GOLD && r > 0.9) { push(side, 'gold'); return gap; }
     const type = spawnBasic(side);
-    if (type === 'mine' && score >= 10 && Math.random() < 0.3) {
+    // 漂移雷：刚解锁时只有 10% 的尖刺雷会漂移，之后慢慢加到 25%；换道的位置也比以前早，看得清
+    if (type === 'mine' && level >= LV_DRIFT && Math.random() < Math.min(0.25, 0.1 + (prog - LEVELS[LV_DRIFT].at) * 0.004)) {
       const lane = Math.random() < 0.5 ? 0 : 1;
-      push(side, 'mine', { lane, drift: { at: H * rand(0.22, 0.38), to: 1 - lane, done: false } });
-      return H * rand(0.4, 0.5);                 // 漂移雷之后多留一点空间
+      push(side, 'mine', { lane, drift: { at: H * rand(0.18, 0.3), to: 1 - lane, done: false } });
+      return H * rand(0.42, 0.52);               // 漂移雷之后多留一点空间
     }
     push(side, type);
-    return normalGap;
+    return gap;
   }
 
   // 粒子对象循环复用，不在每帧制造垃圾（减少手机上的 GC 卡顿）
@@ -598,6 +575,21 @@
     }
   }
   function floater(x, y, text, col = '#fff', size = 20) { floaters.push({ x, y, text, col, size, life: 1 }); }
+  // 命中特效：光圈 / 铅笔放射线 / 闪光星 / 墨点飞溅 / 像素十字星，样子由画风决定
+  const fx = [];
+  function ringFx(x, y, col, big) { if (fx.length < 24) fx.push({ x, y, col, big, k: 0, a0: Math.random() * 6.28 }); }
+  // 进度 +1；够了就升一级：横幅 + 音效，带事件的那一级等横幅过去再介绍这个事件
+  function gainProg() {
+    prog++;
+    const nx = LEVELS[level + 1];
+    if (!nx || prog < nx.at) return;
+    level++;
+    banner(`Lv.${level + 1} · ${nx.name}`, nx.sub, 2.2);
+    Music.sfxLevel(); haptic('light');
+    if (nx.ev) { evQ = nx.ev; evQT = 2.4; }
+    if (level === LEVELS.length - 1) nextEventAt = Math.min(nextEventAt, prog + 10);
+    updateHud(true);
+  }
 
   // ---------- 横幅 ----------
   let bannerTimer = 0;
@@ -636,6 +628,7 @@
     Music.sfxPower(); haptic('light');
     floater(x, y - 24, POWERS[kind].name + '！', POWERS[kind].col, 22);
     burst(x, y, POWERS[kind].col, 20, 260, 3);
+    ringFx(x, y, POWERS[kind].col, true);
     if (kind === 'shield') { shields = [true, true]; powers.shield = POWERS.shield.dur; }
     else powers[kind] = POWERS[kind].dur;
     if (kind === 'slow') Music.setTempo(0.8);
@@ -654,7 +647,7 @@
         save.coins += reward; runCoins += reward;
         doneThisRun.push(missionDef(m).text(m.n) + `  +${reward}`);
         Music.sfxMission();
-        floater(W / 2, H * 0.4, `✓ 任务完成 +${reward} 晶币`, '#ffd54a', 22);
+        floater(W / 2, H * 0.62, `✓ 任务完成 +${reward} 晶币`, '#ffd54a', 22);   // 放在横幅和倒数下面，不和它们叠在一起
       }
     });
     if (changed) { store.set('missions', save.missions); store.set('coins', save.coins); }   // 平时晶币只在内存里加，结束 / 切后台时再存
@@ -674,7 +667,7 @@
     if (!shields[0] && !shields[1]) powers.shield = 0;
     o.dead = true; run.shield++;
     Music.sfxShield(); haptic('light'); shake = 5;
-    burst(o.x, o.y, '#ffd54a', 26, 300, 3);
+    burst(o.x, o.y, '#ffd54a', 26, 300, 3); ringFx(o.x, o.y, '#ffd54a', true);
     floater(players[side].x, playerY - shipH, '护盾抵挡！', '#ffd54a', 20);
     checkMissions();
     return true;
@@ -737,25 +730,40 @@
   }
 
   // ---------- 随机事件 ----------
+  // 每升到带事件的一级，先单独介绍这个事件；之后已解锁的事件轮流随机出现（不会连着两次一样），狂热时不来事件
+  function startEvent(kind) {
+    const E = EVENTS[kind];
+    ev = { kind, warn: E.warn, t: E.dur, on: false };
+    lastEv = kind;
+    banner(E.name, E.sub, 2.2);
+    Music.sfxEvent();
+  }
+  const evUnlocked = k => LEVELS.some((d, i) => d.ev === k && level >= i);
   function updateEvent(dt) {
     if (!ev) {
-      if (score >= nextEventAt && fever <= 0) {
-        const kinds = Object.keys(EVENTS);
-        const kind = kinds[Math.floor(Math.random() * kinds.length)];
-        ev = { kind, warn: 1.6, t: EVENTS[kind].dur, on: false };
-        banner(EVENTS[kind].name, EVENTS[kind].sub, 2.2);
-        Music.sfxEvent();
+      if (fever > 0) return;
+      if (evQ) { evQT -= dt; if (evQT <= 0) { startEvent(evQ); evQ = null; } return; }
+      if (prog >= nextEventAt) {
+        const pool = Object.keys(EVENTS).filter(k => evUnlocked(k) && k !== lastEv);
+        if (pool.length) startEvent(pool[Math.floor(Math.random() * pool.length)]);
+        nextEventAt = prog + 12;
       }
       return;
     }
-    if (!ev.on) { ev.warn -= dt; if (ev.warn <= 0) ev.on = true; return; }
+    if (!ev.on) {
+      const before = ev.warn;
+      ev.warn -= dt;
+      if (EVENTS[ev.kind].cd && ev.warn > 0 && ev.warn < 1.8 && Math.ceil(before / 0.6) !== Math.ceil(ev.warn / 0.6)) Music.sfxToggle();   // 倒数的“嗒”
+      if (ev.warn <= 0) ev.on = true;
+      return;
+    }
     ev.t -= dt;
     if (ev.t <= 0) {
       run.events++; checkMissions();
       floater(W / 2, H * 0.32, '挺过事件 +5', '#fff', 22);
       addScore(5);
       ev = null;
-      nextEventAt = score + 14 + Math.floor(Math.random() * 8);
+      nextEventAt = prog + 16 + Math.floor(Math.random() * 8);
     }
   }
 
@@ -778,11 +786,11 @@
       p.x += (p.tx - p.x) * k;
       const vx = (p.x - prev) / Math.max(dt, 1e-3);
       p.tilt += (Math.max(-0.45, Math.min(0.45, vx / 1600)) - p.tilt) * Math.min(1, dt * 18);
-      if (state === 'play' || state === 'ready') {
-        const col = fever > 0 ? HUES[Math.floor((clock * 24 + p.side * 12) % 24)] : map[p.side ? 'b' : 'a'];
-        for (let i = 0; i < 2; i++)
+      if (state === 'play' || state === 'ready') {      // 尾迹：光点 / 蜡笔点 / 白色拉烟 / 墨点 / 像素块，由画风决定
+        const tr = style.trail, col = fever > 0 ? HUES[Math.floor((clock * 24 + p.side * 12) % 24)] : tr.white ? '#ffffff' : map[p.side ? 'b' : 'a'];
+        for (let i = 0; i < tr.n; i++)
           addPart(p.x + rand(-shipW * 0.15, shipW * 0.15) - Math.sin(p.tilt) * shipH * 0.4, playerY + shipH * 0.45,
-            rand(-15, 15), spd * 0.55 + rand(40, 120), rand(0.25, 0.5), 0.5, col, rand(1.5, 3.5));
+            rand(-15, 15), spd * 0.55 + rand(40, 120), rand(tr.life[0], tr.life[1]), tr.life[1], col, rand(tr.size[0], tr.size[1]));
       }
     });
 
@@ -822,23 +830,24 @@
         const hit = Math.abs(o.x - p.x) < laneW * 0.42 && Math.abs(o.y - playerY) < hitR;
         if (hit) {
           if (o.type === 'gem') {
+            const col = map[o.side ? 'b' : 'a'];
             o.dead = true; run.gems++;
-            addScore(1, o.x, o.y, map[o.side ? 'b' : 'a']);
-            burst(o.x, o.y, map[o.side ? 'b' : 'a'], 14, 220, 3);
+            addScore(1, o.x, o.y, col);
+            burst(o.x, o.y, col, 14, 220, 3); ringFx(o.x, o.y, col, false);
             Music.sfxCollect(o.side); haptic('light');
-            if (creative()) { save.coins++; runCoins++; addFever(0.045); checkMissions(); }
+            if (creative()) { save.coins++; runCoins++; addFever(0.045); if (!o.optional) gainProg(); checkMissions(); }
           } else if (o.type === 'gold') {
             o.dead = true; run.gold++; run.gems++;
             addScore(3, o.x, o.y, '#ffd54a');
-            burst(o.x, o.y, '#ffd54a', 30, 320, 3.5);
-            save.coins += 5; runCoins += 5; addFever(0.12);
+            burst(o.x, o.y, '#ffd54a', 30, 320, 3.5); ringFx(o.x, o.y, '#ffd54a', true);
+            save.coins += 5; runCoins += 5; addFever(0.12); gainProg();
             Music.sfxGold(); haptic('light'); checkMissions();
           } else if (o.type === 'power') {
             o.dead = true; givePower(o.kind, o.x, o.y);
           } else if (fever > 0) {
             o.dead = true; run.smash++;
             addScore(1, o.x, o.y, '#fff');
-            burst(o.x, o.y, map[o.side ? 'b' : 'a'], 24, 340, 3.5); shake = 4;
+            burst(o.x, o.y, map[o.side ? 'b' : 'a'], 24, 340, 3.5); ringFx(o.x, o.y, map[o.side ? 'b' : 'a'], true); shake = 4;
             Music.sfxSmash(); checkMissions();
           } else if (!tryShield(o.side, o)) { die('crash', o); break; }
         } else if (o.type === 'gem' && !o.optional && o.y - objR > playerY + shipH * 0.5) {
@@ -864,6 +873,9 @@
     }
     parts.length = j;
     j = 0;
+    for (let i = 0; i < fx.length; i++) { const e = fx[i]; e.k += dt * 2.6; if (e.k < 1) fx[j++] = e; }
+    fx.length = j;
+    j = 0;
     for (let i = 0; i < floaters.length; i++) { const f = floaters[i]; f.y -= 50 * dt; f.life -= dt * 0.9; if (f.life > 0) floaters[j++] = f; }
     floaters.length = j;
     shake *= Math.pow(0.02, dt);
@@ -871,9 +883,12 @@
   }
 
   // ---------- 创意版 HUD（DOM）----------
-  let hudKey = '', feverShown = -1, feverOn = null;
+  let hudKey = '', feverShown = -1, feverOn = null, lvShown = -1, lvP = -1;
   function updateHud(force) {
     if (!creative()) return;
+    if (level !== lvShown || force) { lvShown = level; ui.hudLvT.textContent = 'Lv.' + (level + 1); }
+    const nx = LEVELS[level + 1], lp = nx ? Math.round((prog - LEVELS[level].at) / (nx.at - LEVELS[level].at) * 40) / 40 : 1;
+    if (lp !== lvP || force) { lvP = lp; ui.hudLv.style.setProperty('--p', lp); }
     const fv = Math.round((fever > 0 ? fever / 6 : feverMeter) * 200) / 200;
     if (fv !== feverShown || force) { feverShown = fv; ui.feverFill.style.transform = `scaleX(${fv})`; }   // 只改 transform，不触发排版
     if ((fever > 0) !== feverOn || force) { feverOn = fever > 0; ui.feverBar.classList.toggle('on', feverOn); }
@@ -889,107 +904,132 @@
   }
   const coinsShown = () => '|' + save.coins;
 
-  const fonts = {};
-  const font = px => fonts[px] || (fonts[px] = `800 ${px}px -apple-system, "PingFang SC", sans-serif`);
-  // 飘字预先画成小图（带深色描影），每帧只贴图，不再每帧排版文字
-  const txtCache = new Map(), measure = document.createElement('canvas').getContext('2d');
+  // 飘字预先画成小图（字体和描边跟着画风走），每帧只贴图，不再每帧排版文字
+  const txtCache = new Map();
   function textSprite(text, col, px) {
     const key = text + '|' + col + '|' + px;
     let sp = txtCache.get(key);
     if (sp) return sp;
     if (txtCache.size > 80) txtCache.clear();
-    measure.font = font(px);
-    const w = Math.ceil(measure.measureText(text).width) + 8, h = Math.ceil(px * 1.4) + 6;
-    const [c, x] = offCanvas(w, h);
-    x.font = font(px); x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillStyle = 'rgba(0,0,0,.45)'; x.fillText(text, w / 2, h / 2 + 2);
-    x.fillStyle = col; x.fillText(text, w / 2, h / 2);
-    sp = { c, w, h, dy: px * 0.36 };
+    sp = Styles.textSprite(style.text, text, col, px, dpr);
     txtCache.set(key, sp);
     return sp;
   }
-  function render(dt) {
-    const spd = state === 'play' ? speed : state === 'dying' ? 0 : H * 0.4;
-    ox = oy = 0;
-    if (shake > 0.3) { ox = rand(-shake, shake); oy = rand(-shake, shake); }
-    drawBg(state === 'pause' ? 0 : dt, spd, clock);       // 之后的绘制都带着震动偏移
-
-    let lc = null;
-    for (const q of parts) {
-      g.globalAlpha = q.life / q.max;
-      if (q.col !== lc) { g.fillStyle = q.col; lc = q.col; }
-      g.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size);
-    }
+  function drawTextSp(sp, x, y, alpha = 1, scale = 1) {
+    const w = sp.w * scale, h = sp.h * scale;
+    g.globalAlpha = alpha;
+    g.drawImage(sp.c, x - w / 2, y - sp.dy * scale - h / 2, w, h);
     g.globalAlpha = 1;
+  }
+
+  // ================= 绘制 =================
+  const st = { t: 0, dt: 0, spd: 0, scroll: 0, fever: false, rush: false, ox: 0, oy: 0 };   // 交给画风的本帧状态（复用，不产生垃圾）
+  const MIRROR_TIP = '点右边 → 控制左侧    点左边 → 控制右侧';
+  // 圆圈（护盾、磁铁、漏掉的提示……）：像素风画成对齐像素格的方框
+  let tintShown = false;
+  function ringAt(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 7); }
+  // 像素风的圆：按格子拼出来。part = 'fill' 填里面，否则填最外一圈格子；dash = 一段有一段没有
+  function pixRing(x, y, r, part, dash) {
+    const P = style.P, n = Math.max(2, Math.round(r / P)), cx = Math.round(x / P) * P, cy = Math.round(y / P) * P;
+    const hw = yy => Math.round(Math.sqrt(Math.max(0, n * n - yy * yy)));   // 某一行的半宽（格）
+    g.beginPath();
+    for (let j = -n; j < n; j++) {
+      const w = hw(j + 0.5); if (!w) continue;
+      const e = Math.min(w - 1, hw(j - 0.5), hw(j + 1.5)), y0 = cy + j * P;   // e 往外的格子上下有一边露在外面 = 外圈
+      if (part === 'fill') { if (e > 0) g.rect(cx - e * P, y0, e * 2 * P, P); continue; }
+      for (let i = e; i < w; i++) for (let s = 0; s < 2; s++) {
+        const cxl = s ? -i - 1 : i;
+        if (dash && (Math.floor((Math.atan2(j + 0.5, cxl + 0.5) + 4) * n / 3) & 1)) continue;
+        g.rect(cx + cxl * P, y0, P, P);
+      }
+    }
+    g.fill();
+  }
+  function strokeRing(x, y, r, dash) {   // 用当前的 strokeStyle 描一个圈
+    if (style.pixel) { g.fillStyle = g.strokeStyle; pixRing(x, y, r, 'line', dash); return; }
+    if (dash) g.setLineDash([4, 5]);
+    ringAt(x, y, r); g.stroke();
+    if (dash) g.setLineDash([]);
+  }
+  function render(dt) {
+    const spd = state === 'play' ? speed : state === 'dying' ? 0 : H * 0.4, pix = !!style.pixel, P = style.P || 1;
+    ox = oy = 0;
+    if (shake > 0.3) {
+      ox = rand(-shake, shake); oy = rand(-shake, shake);
+      if (pix) { ox = Math.round(ox / P) * P; oy = Math.round(oy / P) * P; }
+    }
+    st.t = clock; st.dt = state === 'pause' ? 0 : dt; st.spd = spd; st.scroll = scroll;
+    st.fever = fever > 0; st.rush = !!(ev && ev.on && ev.kind === 'rush'); st.ox = ox; st.oy = oy;
+    boil = style.fps ? Math.floor(clock * style.fps) % 3 : 0;
+    g.imageSmoothingEnabled = !pix;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    style.under(g, view, map, st);                          // 底图不跟着震动，边缘不会露出上一帧
+    g.setTransform(dpr, 0, 0, dpr, ox * dpr, oy * dpr);     // 之后的绘制都带着震动偏移
+    style.back(g, view, map, st);
+    if (mirrored() && Math.sin(clock * 14) > 0) { g.fillStyle = style.ink; g.fillRect(W / 2 - 2, 0, 4, H); }   // 镜像反转：中线闪烁
+    style.parts(g, parts, st);
 
     for (const o of objs) {
-      const k = o.side ? 'b' : 'a';
+      const k = o.side ? 'b' : 'a', ph = clock * 6 + o.rot, bob = pix && Math.sin(ph) > 0 ? P : 0;   // 像素风不缩放，改成上下跳一格
       if (o === missedObj) {
-        g.strokeStyle = '#fff'; g.lineWidth = 3; g.globalAlpha = Math.sin(clock * 20) > 0 ? 1 : 0.3;
-        g.beginPath(); g.arc(o.x, o.y, objR * 1.9, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+        g.strokeStyle = style.ink; g.lineWidth = 3; g.globalAlpha = Math.sin(clock * 20) > 0 ? 1 : 0.3;
+        strokeRing(o.x, o.y, objR * 1.9); g.globalAlpha = 1;
       }
-      if (o.type === 'gem') blit('gem_' + k, o.x, o.y, 0, 1 + Math.sin(clock * 6 + o.rot) * 0.06, o.optional ? 0.85 : 1);
-      else if (o.type === 'gold') blit('gold_' + k, o.x, o.y, Math.sin(clock * 3 + o.rot) * 0.15, 1 + Math.sin(clock * 8) * 0.07);
-      else if (o.type === 'power') blit('pw_' + o.kind, o.x, o.y, 0, 1 + Math.sin(clock * 5) * 0.08);
+      if (o.type === 'gem') blit('gem_' + k, o.x, o.y - bob, 0, 1 + Math.sin(ph) * 0.06, o.optional ? 0.85 : 1);
+      else if (o.type === 'gold') blit('gold_' + k, o.x, o.y - bob, Math.sin(clock * 3 + o.rot) * 0.15, 1 + Math.sin(clock * 8) * 0.07);
+      else if (o.type === 'power') blit('pw_' + o.kind, o.x, o.y - bob, 0, 1 + Math.sin(clock * 5) * 0.08);
       else {
-        // 漂移雷：换道前画出预警箭头
-        if (o.drift && !o.drift.done) {
+        if (o.drift && !o.drift.done) {   // 漂移雷：换道前画出预警箭头和虚线圈
           const dir = o.drift.to > o.lane ? 1 : -1, ax = o.x + dir * objR * 1.7;
-          g.save(); g.globalAlpha = 0.6 + Math.sin(clock * 16) * 0.4; g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'round';
+          g.save(); g.globalAlpha = 0.6 + Math.sin(clock * 16) * 0.4; g.strokeStyle = style.ink; g.lineWidth = 3; g.lineCap = 'round';
           g.beginPath(); g.moveTo(ax - dir * 6, o.y - 7); g.lineTo(ax + dir * 3, o.y); g.lineTo(ax - dir * 6, o.y + 7); g.stroke();
-          g.beginPath(); g.arc(o.x, o.y, objR * 1.45, 0, 7); g.setLineDash([4, 5]); g.stroke(); g.restore();
+          strokeRing(o.x, o.y, objR * 1.45, true); g.restore();
         }
         blit('mine_' + k, o.x, o.y, o.rot, 1, fever > 0 ? 0.55 : 1);
       }
     }
+    for (let i = 0; i < fx.length; i++) style.ring(g, fx[i], fx[i].k, st, view);
 
-    // 飞梭（护盾光圈、狂热彩虹光环）
+    // 飞梭（护盾光圈、磁铁波纹、狂热彩虹光环）
     if (state !== 'menu') players.forEach(p => {
       if (crashAt && crashAt.side === p.side) return;
       if (fever > 0) {
-        g.globalCompositeOperation = 'lighter';
-        g.fillStyle = `hsla(${(clock * 360 + p.side * 180) % 360},100%,60%,.35)`;
-        g.beginPath(); g.arc(p.x, playerY, shipH * 0.75, 0, 7); g.fill();
-        g.globalCompositeOperation = 'source-over';
+        const hue = Math.round(clock * 360 + p.side * 180) % 360;
+        if (style.glow) {
+          g.globalCompositeOperation = 'lighter';
+          g.fillStyle = `hsla(${hue},100%,60%,.35)`; g.beginPath(); g.arc(p.x, playerY, shipH * 0.75, 0, 7); g.fill();
+          g.globalCompositeOperation = 'source-over';
+        } else {                    // 亮色画风上“叠加发光”看不见：改成半透明彩色圈 + 描边
+          g.fillStyle = `hsla(${hue},100%,62%,.25)`;
+          if (pix) pixRing(p.x, playerY, shipH * 0.72, 'fill'); else { ringAt(p.x, playerY, shipH * 0.72); g.fill(); }
+          g.strokeStyle = `hsla(${hue},95%,${style.light ? 45 : 68}%,.9)`; g.lineWidth = 2.5; strokeRing(p.x, playerY, shipH * 0.72);
+        }
       }
       blit('ship_' + (p.side ? 'b' : 'a'), p.x, playerY, p.tilt);
       if (shields[p.side]) {
         const a = 0.6 + Math.sin(clock * 6) * 0.25;
-        g.strokeStyle = '#ffd54a';
-        g.beginPath(); g.arc(p.x, playerY, shipH * 0.66, 0, 7);
-        g.globalAlpha = a * 0.28; g.lineWidth = 8; g.stroke();     // 外圈柔光：用一道宽的半透明描边代替很贵的 shadowBlur
-        g.globalAlpha = a; g.lineWidth = 2.5; g.stroke();
+        g.strokeStyle = style.light ? '#d49a00' : '#ffd54a';
+        if (!pix) { ringAt(p.x, playerY, shipH * 0.66); g.globalAlpha = a * 0.28; g.lineWidth = 8; g.stroke(); }   // 外圈柔光：一道宽的半透明描边代替很贵的 shadowBlur
+        g.globalAlpha = a; g.lineWidth = 2.5; strokeRing(p.x, playerY, shipH * 0.66);
         g.globalAlpha = 1;
       }
       if (powers.magnet > 0) {
-        g.strokeStyle = '#ff7ad9'; g.globalAlpha = 0.35; g.lineWidth = 1.5;
-        const rr = (clock * 60) % 30;
-        g.beginPath(); g.arc(p.x, playerY, shipH * 0.5 + rr, 0, 7); g.stroke(); g.globalAlpha = 1;
+        g.strokeStyle = '#ff7ad9'; g.globalAlpha = style.light ? 0.65 : 0.35; g.lineWidth = 1.5;
+        strokeRing(p.x, playerY, shipH * 0.5 + (clock * 60) % 30); g.globalAlpha = 1;
       }
     });
+    if (style.front) style.front(g, view, map, st);         // 例如动漫风的速度线
 
-    // 迷雾
-    if (ev && ev.on && ev.kind === 'fog') { g.fillStyle = fogG; g.fillRect(0, 0, W, H * 0.62); }
-    // 狂热：彩色叠加
-    if (fever > 0) {
-      g.globalCompositeOperation = 'lighter';
-      g.fillStyle = `hsla(${(clock * 200) % 360},90%,50%,.07)`; g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'source-over';
+    if (ev && ev.on && ev.kind === 'fog') { g.fillStyle = fogG; g.fillRect(-20, -20, W + 40, H * FOG + 20); }
+    const tintOn = fever > 0 && (state === 'play' || state === 'ready');   // 狂热：整屏淡淡的彩色，交给 CSS 叠层（不占画布每帧的填充）
+    if (tintOn !== tintShown) { tintShown = tintOn; document.documentElement.classList.toggle('fever', tintOn); }
+    if (powers.slow > 0) { g.fillStyle = slowG; g.fillRect(-20, -20, W + 40, H + 40); }   // 慢动作：四周一圈淡蓝
+    if (mirrored()) drawTextSp(textSprite(MIRROR_TIP, '#fff', 15), W / 2, H * 0.93, 0.9);
+    if (ev && !ev.on && EVENTS[ev.kind].cd && ev.warn < 1.8) {   // 事件开始前，屏幕中间倒数 3·2·1
+      const n = Math.ceil(ev.warn / 0.6), f = 1 - (ev.warn - (n - 1) * 0.6) / 0.6;
+      drawTextSp(textSprite(String(n), '#fff', 64), W / 2, H * 0.5, Math.min(1, (1 - f) * 4), 1.25 - Math.min(1, f * 5) * 0.25);
     }
-    // 慢动作：四周暗角
-    if (powers.slow > 0) { g.fillStyle = slowG; g.fillRect(0, 0, W, H); }
-    g.textAlign = 'center';
-    // 镜像反转时在底部提示
-    if (ev && ev.on && ev.kind === 'mirror') {
-      g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 15px -apple-system, "PingFang SC", sans-serif';
-      g.fillText('点右边 → 控制左侧    点左边 → 控制右侧', W / 2, H * 0.93);
-    }
-    // 飘字（预渲染小图）
-    for (const f of floaters) {
-      const sp = f.sp || (f.sp = textSprite(f.text, f.col, f.size));
-      g.globalAlpha = Math.min(1, f.life * 2);
-      g.drawImage(sp.c, f.x - sp.w / 2, f.y - sp.dy - sp.h / 2, sp.w, sp.h);
-    }
+    for (const f of floaters) drawTextSp(f.sp || (f.sp = textSprite(f.text, f.col, f.size)), f.x, f.y, Math.min(1, f.life * 2));
     g.globalAlpha = 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
@@ -997,6 +1037,7 @@
   function frame(now) {
     let dt = (now - lastT) / 1000; lastT = now;
     if (dt > 0.05) dt = 0.05; else if (dt < 0) dt = 0;
+    if (spriteJobs.length) runSpriteJobs(state === 'play' ? Infinity : 6);   // 新画风的精灵在空闲帧里慢慢加工
     if (state !== 'pause') update(dt);
     render(dt);
     if (state === 'menu' && shown.has('menu')) drawMascot(dt);
@@ -1053,29 +1094,45 @@
     const i = (save.map + dir + MAPS.length) % MAPS.length;
     save.map = i; map = MAPS[i];
     if (isUnlocked(i)) store.set('map', i);
-    buildSprites(); initDeco(); renderMenu();
+    buildSprites(); renderMenu();
     clearTimeout(mapMusicT);                 // 连续翻地图时，只切到最后停下的那一首
     mapMusicT = setTimeout(() => { if (state === 'menu') Music.play(map.id, 0); }, 260);
   }
   // 菜单上的牧牧吉祥物：预先画好睁眼 / 眨眼两张图，菜单可见时每帧只是转一转贴上去；点一下会叫
   const mascot = el('mascot'), mctx = mascot.getContext('2d');
   mascot.width = mascot.height = Math.round(96 * hd());
+  // 先画一版不加工的（马上能显示），加工好的版本排进精灵队列，做完再换上；mascotSp[睁眼/眨眼] = 若干帧
   let woofT = 0, mascotSp = null;
-  function buildMascot() {
-    const s = mascot.width;
-    mascotSp = [false, true].map(blink => {
+  function buildMascot(job) {
+    const s = mascot.width, r = s / 96;
+    const raw = blink => {
       const c = document.createElement('canvas'); c.width = c.height = s;
       const x = c.getContext('2d'); x.translate(s / 2, s / 2);
-      drawPup(x, s * 0.55, map.a, blink);
+      glowOn = style.glow; drawPup(x, s * 0.55, map.a, blink); glowOn = true;
       return c;
+    };
+    const plain = [raw(false), raw(true)];
+    mascotSp = plain.map(c => [c]);
+    if (style.glow) return;
+    const st0 = style;
+    job(null, () => {
+      if (style !== st0) return;
+      mascotSp = plain.map((c, k) => { const f = st0.finish(c, r, { kind: 'ship', col: map.a, variants: k ? 1 : 3 }); return f.v || [f.c]; });
     });
   }
   function drawMascot(dt) {
-    const s = mascot.width;
+    const s = mascot.width, pix = style.pixel;
     mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, s, s);
-    mctx.translate(s / 2, s / 2 + Math.sin(clock * 3) * s * 0.03);
-    mctx.rotate(Math.sin(clock * 1.6) * 0.08 + (woofT > 0 ? Math.sin(woofT * 40) * 0.06 : 0));
-    mctx.drawImage(mascotSp[(clock % 3.2) < 0.14 ? 1 : 0], -s / 2, -s / 2);
+    mctx.imageSmoothingEnabled = !pix;
+    const blink = (clock % 3.2) < 0.14 ? 1 : 0, frames = mascotSp[blink], img = frames[boil % frames.length];
+    if (pix) {                       // 像素风：不转，只按像素格上下跳
+      const P = style.P * (s / 96);
+      mctx.drawImage(img, 0, Math.round(Math.sin(clock * 3) * 2) * Math.round(P));
+    } else {
+      mctx.translate(s / 2, s / 2 + Math.sin(clock * 3) * s * 0.03);
+      mctx.rotate(Math.sin(clock * 1.6) * 0.08 + (woofT > 0 ? Math.sin(woofT * 40) * 0.06 : 0));
+      mctx.drawImage(img, -s / 2, -s / 2);
+    }
     if (woofT > 0) woofT -= dt;
   }
   function setMode(m) {
@@ -1083,7 +1140,7 @@
   }
   function renderMenu() {
     const i = save.map, m = MAPS[i], un = isUnlocked(i);
-    el('mapEn').textContent = m.en;
+    el('mapEn').textContent = m.en + ' · ' + m.tag;
     el('mapName').textContent = (un ? '' : '🔒 ') + m.name;
     el('mapInfo').textContent = un ? `本图最高分 ${bestTable()[m.id] || 0}` : `经典版 ${m.unlock} 分或创意版 ${m.unlock * 3} 分解锁`;
     el('mapCard').classList.toggle('locked', !un);
@@ -1093,7 +1150,7 @@
     el('musicBtn').classList.toggle('off', !save.music);
     el('sfxBtn').classList.toggle('off', !save.sfx);
     document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === save.mode));
-    el('modeDesc').textContent = creative() ? '道具 · 狂热 · 随机事件 · 赚晶币换外观' : '原汁原味：吃晶石，躲尖刺雷';
+    el('modeDesc').textContent = creative() ? '9 级难度阶梯：道具、狂热、随机事件逐级解锁' : '原汁原味：吃晶石，躲尖刺雷';
     el('menuCoins').textContent = '◆ ' + save.coins;
     el('missionDot').classList.toggle('show', creative());
   }
@@ -1160,16 +1217,14 @@
     pvR = hd();
     pv.width = Math.round(pvW * pvR); pv.height = Math.round(pvH * pvR);
     const sw = Math.min(pvW / 4 * 0.34, 26), sh = sw * 1.6, r = Math.min(pvW / 4 * 0.15, 11);
+    const one = sp => ({ c: sp.v ? sp.v[0] : sp.c, s: sp.s });
     pvSp = {};
     ['a', 'b'].forEach((k, side) => {
       const col = map[k], skin = skinOf(side);
-      pvSp['ship' + side] = makeSprite(sh, x => drawShip(x, skin, sw, sh, col), pvR);
-      pvSp['gem' + side] = makeSprite(r * 2.4, x => drawGem(x, r, col, skin === 'pup'), pvR);
-      pvSp['mine' + side] = makeSprite(r * 2.4, x => drawMine(x, r * 0.95, col), pvR);
+      pvSp['ship' + side] = one(styled(`pv ship ${skin} ${col} ${sw}`, sh, x => drawShip(x, skin, sw, sh, col), { kind: 'ship', col, variants: 1 }, pvR));
+      pvSp['gem' + side] = one(styled(`pv gem ${skin === 'pup'} ${col} ${r}`, r * 2.4, x => drawGem(x, r, col, skin === 'pup'), { kind: 'gem', col, R: r, variants: 1 }, pvR));
+      pvSp['mine' + side] = one(styled(`pv mine ${col} ${r}`, r * 2.4, x => drawMine(x, r * 0.95, col, style.mine), { kind: 'mine', col, variants: 1 }, pvR));
     });
-    const gr = pvx.createLinearGradient(0, 0, 0, pvH);
-    gr.addColorStop(0, map.bg[0]); gr.addColorStop(1, map.bg[1]);
-    pvSp.bg = gr;
   }
   function pvBlit(sp, x0, y0, rot) {
     const c = Math.cos(rot) * pvR, s = Math.sin(rot) * pvR;
@@ -1182,10 +1237,11 @@
     pvT += dt;
     const x = pvx, w = pvW, h = pvH, lw = w / 4, T = 2.4, fall = h + 40, sy = -20 + fall * 0.7;
     x.setTransform(pvR, 0, 0, pvR, 0, 0);
-    x.fillStyle = pvSp.bg; x.fillRect(0, 0, w, h);
-    x.strokeStyle = map.line; x.globalAlpha = 0.35; x.lineWidth = 1;
-    x.beginPath(); x.moveTo(lw, 0); x.lineTo(lw, h); x.moveTo(lw * 3, 0); x.lineTo(lw * 3, h); x.stroke();
-    x.globalAlpha = 0.85; x.fillStyle = map.line; x.fillRect(w / 2 - 1.5, 0, 3, h); x.globalAlpha = 1;
+    x.imageSmoothingEnabled = !style.pixel;
+    if (thumb) {                     // 背景：这张地图静止的一帧，取中间一段（左右正好是 4 条车道）
+      const ch = thumb.width * h / w;
+      x.drawImage(thumb, 0, Math.max(0, (thumb.height - ch) * 0.45), thumb.width, ch, 0, 0, w, h);
+    }
     x.textAlign = 'center'; x.font = '800 13px -apple-system, "PingFang SC", sans-serif';
     for (let side = 0; side < 2; side++) {
       const t = pvT / T + side * 0.5, cyc = Math.floor(t), ph = t - cyc;
@@ -1198,7 +1254,7 @@
         const k = (ph - 0.7) / 0.3;
         x.globalAlpha = 1 - k; x.strokeStyle = map[side ? 'b' : 'a']; x.lineWidth = 2.5;
         x.beginPath(); x.arc(lx(gl), sy, 8 + k * 24, 0, 7); x.stroke();
-        x.fillStyle = '#fff'; x.fillText('+1', lx(gl), sy - 24 - k * 16); x.globalAlpha = 1;
+        x.fillStyle = style.ink; x.fillText('+1', lx(gl), sy - 24 - k * 16); x.globalAlpha = 1;
       }
       pvBlit(pvSp['mine' + side], lx(from), y, pvT * 1.6);
       pvBlit(pvSp['ship' + side], shipX, sy, tilt);
@@ -1250,6 +1306,10 @@
     x.save(); x.translate(w / 2, h / 2);
     switch (name) {
       case 'gem': drawGem(x, h * 0.3, A, false); break;
+      case 'lv1':                    // 热身：一颗晶石 + 一颗尖刺雷
+        at(x, -h * 0.17, h * 0.02, () => drawGem(x, h * 0.2, A, false));
+        at(x, h * 0.18, h * 0.02, () => drawMine(x, h * 0.17, B));
+        break;
       case 'bone': drawGem(x, h * 0.3, A, true); break;
       case 'mine': drawMine(x, h * 0.32, A); break;
       case 'gold': drawGold(x, h * 0.23, false); break;
@@ -1317,13 +1377,13 @@
   }
   // 小场景共用的底：地图渐变 + 车道线 + 中线
   function sceneBase(x, w, h) {
-    const gr = x.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, map.bg[0]); gr.addColorStop(1, map.bg[1]);
+    const N = MAPS[0], gr = x.createLinearGradient(0, 0, 0, h);   // 固定用霓虹的深色底：上面的白字、箭头在任何地图下都看得清
+    gr.addColorStop(0, N.bg[0]); gr.addColorStop(1, N.bg[1]);
     x.fillStyle = gr; x.fillRect(0, 0, w, h);
     const lw = w / 4;
-    x.strokeStyle = map.line; x.globalAlpha = 0.35; x.lineWidth = 1;
+    x.strokeStyle = N.line; x.globalAlpha = 0.35; x.lineWidth = 1;
     x.beginPath(); x.moveTo(lw, 0); x.lineTo(lw, h); x.moveTo(lw * 3, 0); x.lineTo(lw * 3, h); x.stroke();
-    x.globalAlpha = 0.85; x.fillStyle = map.line; x.fillRect(w / 2 - 1.5, 0, 3, h); x.globalAlpha = 1;
+    x.globalAlpha = 0.85; x.fillStyle = N.line; x.fillRect(w / 2 - 1.5, 0, 3, h); x.globalAlpha = 1;
     return lw;
   }
   function at(x, px, py, fn) { x.save(); x.translate(px, py); fn(); x.restore(); }
@@ -1366,6 +1426,9 @@
       label(x, side ? '飞梭 → 吃晶石' : '牧牧 → 吃骨头', w * (side ? 0.75 : 0.25), h * 0.9, 'center', 12.5);
     });
   }
+
+  // 创意版图解里的难度阶梯：直接按 LEVELS 生成，改了阶梯这里自动跟着变
+  el('ladder').innerHTML = LEVELS.map((d, i) => `<div><canvas data-ico="${d.icon}"></canvas><b>Lv.${i + 1} ${d.name}</b><span>${i ? d.at + ' 颗晶石' : '开局'}</span></div>`).join('');
 
   function renderMissions() {
     el('missionList').innerHTML = save.missions.map(m => {
@@ -1421,10 +1484,12 @@
   window.__duo = {
     get state() { return state; }, get score() { return score; }, get objs() { return objs; },
     get fever() { return fever; }, get death() { return { reason: deathReason, obj: crashAt || missedObj }; }, get powers() { return powers; }, get ev() { return ev; }, get run() { return run; },
+    get level() { return level; }, get prog() { return prog; }, get speed() { return speed; }, get style() { return style.id; }, get pending() { return spriteJobs.length; },
+    setProg(n) { while (prog < n) gainProg(); },
     players, MAPS, steer, startGame, changeMap, setMode, openHelp, setHelpTab, openShop, save,
     setSkins(l, r) { save.skinL = l; save.skinR = r; buildSprites(); },
     setScore(v) { save.bestAll = v; renderMenu(); },
-    forceEvent(kind) { ev = { kind, warn: 0.01, t: EVENTS[kind].dur, on: false }; banner(EVENTS[kind].name, EVENTS[kind].sub, 2.2); },
+    forceEvent(kind, warn = 0.01) { ev = { kind, warn, t: EVENTS[kind].dur, on: false }; banner(EVENTS[kind].name, EVENTS[kind].sub, 2.2); },
     forceFever() { feverMeter = 1; addFever(0.01); },
     addCoins(v) { save.coins += v; store.set('coins', save.coins); renderMenu(); },
   };

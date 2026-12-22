@@ -356,6 +356,9 @@ const Music = (() => {
       D.gold = synth(0.7, t => { let v = 0; for (let k = 0; k < fs.length; k++) v += bell(fs[k], t - k * 0.035, 0.14) * (1 - k * 0.06); return v; }, 0.58); }
     { const fs = [67, 72, 76, 79, 84].map(mtof);
       D.mission = synth(1.0, t => { let v = 0; for (let k = 0; k < fs.length; k++) v += bell(fs[k], t - k * 0.075, k === fs.length - 1 ? 0.35 : 0.18); return v; }, 0.6); }
+    // 创意版升级：轻快的上行四个音，最后一个音留一点尾巴
+    { const fs = [67, 71, 74, 79].map(mtof);
+      D.level = synth(0.75, t => { let v = 0; for (let k = 0; k < fs.length; k++) v += bell(fs[k], t - k * 0.055, k === 3 ? 0.3 : 0.11) * (k === 3 ? 1 : 0.75); return v; }, 0.58); }
     // 护盾挡住：金属“叮”
     { const r = rng(14), hp = biq('hp', 4000, 0.7), f = 1046;
       D.shield = synth(0.75, t => att(t, 0.001) * (Math.sin(TAU * f * t) * ex(t, 0.28) + 0.55 * Math.sin(TAU * f * 2.76 * t) * ex(t, 0.1)
@@ -455,6 +458,7 @@ const Music = (() => {
     sfxShield: () => sfx('shield', { vol: 0.75 }),
     sfxEvent: () => sfx('event', { vol: 0.7 }),
     sfxMission: () => sfx('mission', { rate: keyRate(), vol: 0.8 }),
+    sfxLevel: () => sfx('level', { rate: keyRate(), vol: 0.75 }),
     sfxFever: () => sfx('fever', { rate: keyRate(), vol: 0.8 }),
     sfxSmash: () => sfx('smash', { vol: 0.7 }),
     sfxBark: () => sfx('bark', { vol: 0.9 }),
@@ -474,7 +478,7 @@ function SYNTH() {
   const TAU = Math.PI * 2, Q1 = 1.122;                     // Q1：Web Audio 低通默认 Q=1dB 对应的线性 Q
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   const rng = seed => { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; };
-  const WAVE = { sine: 0, triangle: 1, sawtooth: 2, square: 3 };
+  const WAVE = { sine: 0, triangle: 1, sawtooth: 2, square: 3, pulse: 4 };
   const panL = p => Math.cos((p + 1) * Math.PI / 4), panR = p => Math.sin((p + 1) * Math.PI / 4);
 
   function blep(t, dt) {
@@ -486,6 +490,7 @@ function SYNTH() {
     if (w === 0) return Math.sin(TAU * ph);
     if (w === 1) return 1 - 4 * Math.abs(ph - 0.5);
     if (w === 2) return 2 * ph - 1 - blep(ph, dt);
+    if (w === 4) { let p3 = ph + 0.75; if (p3 >= 1) p3 -= 1; return (ph < 0.25 ? 1 : -1) + blep(ph, dt) - blep(p3, dt) + 0.5; }   // 25% 脉冲波（减掉直流）
     let p2 = ph + 0.5; if (p2 >= 1) p2 -= 1;
     return (ph < 0.5 ? 1 : -1) + blep(ph, dt) - blep(p2, dt);
   }
@@ -513,7 +518,8 @@ function SYNTH() {
   // ---------- 作曲：16 小节 = A 段（主题 + 回应）+ B 段（抬高音区的新乐句，结尾停在属和弦上引回开头）----------
   function compose(cfg) {
     const r = rng(cfg.seed), R = cfg.rhythms, mel = new Array(256).fill(null);
-    let cur = 7 + Math.floor(r() * 3);
+    const l = cfg.scale.length, k7 = l / 7, lo = Math.round(5 * k7), hi = Math.round(14 * k7), step = Math.max(3, Math.round(4 * k7));
+    let cur = Math.round(7 * k7) + Math.floor(r() * 3 * k7);
     const chordDegs = bar => { const p = bar >= 8 ? cfg.progB : cfg.prog, d = p[bar % 4]; return [d, d + 2, d + 4]; };
     const makeBar = (bar, rhythm) => {
       const ch = chordDegs(bar);
@@ -522,9 +528,9 @@ function SYNTH() {
         if (v === '.' || v === '-') continue;
         const strong = i % 4 === 0;                       // 强拍只用和弦音，弱拍允许经过音
         let cands = [];
-        for (let n = cur - 4; n <= cur + 4; n++) {
-          const isChord = ch.some(c => ((n - c) % 7 + 7) % 7 === 0);
-          if ((strong && !isChord) || n < 5 || n > 14) continue;
+        for (let n = cur - step; n <= cur + step; n++) {
+          const isChord = ch.some(c => ((n - c) % l + l) % l === 0);
+          if ((strong && !isChord) || n < lo || n > hi) continue;
           cands.push({ n, w: (isChord ? 3 : 1) / (1 + Math.abs(n - cur)) });
         }
         if (!cands.length) cands = [{ n: cur, w: 1 }];
@@ -540,8 +546,8 @@ function SYNTH() {
     for (let b = 0; b < 4; b++) makeBar(b, R[b % R.length]);
     copy(0, 4);
     if (cfg.liftB) copy(2, 6, 2);
-    else { cur = 9; for (let b = 6; b < 8; b++) makeBar(b, R[(b + 1) % R.length]); }
-    cur = 9 + Math.floor(r() * 2);
+    else { cur = Math.round(9 * k7); for (let b = 6; b < 8; b++) makeBar(b, R[(b + 1) % R.length]); }
+    cur = Math.round(9 * k7) + Math.floor(r() * 2);
     for (let b = 8; b < 12; b++) makeBar(b, R[(b + 2) % R.length]);
     copy(8, 12);
     makeBar(14, R[(cfg.seed + 1) % R.length]);
@@ -593,7 +599,7 @@ function SYNTH() {
   function renderStem(cfg, stem, sr, sp, N, mel) {
     const L = new Float32Array(N), R = new Float32Array(N), S = new Float32Array(N);   // 干声左右 + 混响发送
     const DI = stem === 2 ? new Float32Array(N) : null;                                 // 乒乓延迟发送
-    const SEND = [0.34, 0.34, 0.24, 0.32][stem];
+    const SEND = [0.34, 0.34, 0.24, 0.32][stem] * (cfg.wet == null ? 1 : cfg.wet);
     let sent = false;
     const r = rng(cfg.seed * 31 + stem * 7 + 1);
     const nz = new Float32Array(65536); for (let i = 0; i < 65536; i++) nz[i] = r() * 2 - 1;
@@ -628,11 +634,22 @@ function SYNTH() {
         L[i] += v; R[i] += v; S[i] += v * sv;
       }
     }
-    const kick = (t, v) => { tone(t, 0, 150, 44, 0.11, 0.002, 0.8 * v, 0.34, false); noiseHit(t, 1, 2500, Q1, 0.0005, 0.2 * v, 0.012, 0, false); };
-    const snare = (t, v) => { noiseHit(t, 1, 1400, Q1, 0.001, 0.34 * v, 0.17, 0, true); tone(t, 1, 220, 140, 0.08, 0.001, 0.28 * v, 0.09, true); };
-    const hat = (t, v, open) => noiseHit(t, 1, 7500, Q1, 0.001, 0.12 * v, open ? 0.17 : 0.035, 0.18, false);
-    const crash = t => noiseHit(t, 1, 5200, Q1, 0.002, 0.17, 1.6, 0, true);
-    const drop = t => tone(t, 0, 95, 32, 0.7, 0.004, 0.45, 0.8, false);
+    const KIT = cfg.kit || 'std';
+    const kick = KIT === 'soft' ? (t, v) => tone(t, 0, 120, 50, 0.12, 0.003, 0.7 * v, 0.4, false)
+      : KIT === 'chip' ? (t, v) => tone(t, 1, 240, 50, 0.05, 0.0005, 0.8 * v, 0.14, false)
+      : (t, v) => { tone(t, 0, 150, 44, 0.11, 0.002, 0.8 * v, 0.34, false); noiseHit(t, 1, 2500, Q1, 0.0005, 0.2 * v, 0.012, 0, false); };
+    const snare = KIT === 'soft' ? (t, v) => { tone(t, 0, 1150, 1100, 0.01, 0.0005, 0.2 * v, 0.06, true); tone(t, 1, 575, 560, 0.01, 0.0005, 0.16 * v, 0.05, true); }   // 木鱼
+      : KIT === 'chip' ? (t, v) => { noiseHit(t, 2, 3000, 0.6, 0.0005, 0.45 * v, 0.1, 0, true); tone(t, 3, 260, 140, 0.04, 0.0005, 0.1 * v, 0.05, true); }
+      : (t, v) => { noiseHit(t, 1, 1400, Q1, 0.001, 0.34 * v, 0.17, 0, true); tone(t, 1, 220, 140, 0.08, 0.001, 0.28 * v, 0.09, true); };
+    const hat = KIT === 'soft' ? (t, v, open) => noiseHit(t, 2, 7000, 1.2, 0.006, 0.07 * v, open ? 0.14 : 0.05, 0.3, false)   // 沙锤
+      : KIT === 'chip' ? (t, v, open) => noiseHit(t, 1, 9500, Q1, 0.0005, 0.11 * v, open ? 0.09 : 0.02, 0.12, false)
+      : (t, v, open) => noiseHit(t, 1, 7500, Q1, 0.001, 0.12 * v, open ? 0.17 : 0.035, 0.18, false);
+    const crash = KIT === 'soft' ? t => { const f = mtof(cfg.root + 24); tone(t, 0, f, f, 0.01, 0.002, 0.07, 2.2, true); tone(t, 0, f * 2.76, f * 2.76, 0.01, 0.002, 0.03, 1.2, true); }   // 磬
+      : KIT === 'chip' ? t => noiseHit(t, 1, 4000, Q1, 0.001, 0.14, 0.6, 0, true)
+      : t => noiseHit(t, 1, 5200, Q1, 0.002, 0.17, 1.6, 0, true);
+    const drop = KIT === 'soft' ? t => tone(t, 0, 80, 36, 0.6, 0.004, 0.3, 0.8, false)
+      : KIT === 'chip' ? t => tone(t, 1, 200, 40, 0.5, 0.002, 0.35, 0.6, false)
+      : t => tone(t, 0, 95, 32, 0.7, 0.004, 0.45, 0.8, false);
     function clap(t, v) {
       const s0 = at(t); if (s0 >= N) return;
       const n = Math.min(N - s0, at(0.2)), bq = new BQ(sr); bq.set(2, 1800, 1.2);
@@ -670,7 +687,28 @@ function SYNTH() {
         L[i] += x; R[i] += x;
       }
     }
+    function ks(t, m, vol, pan) {
+      const s0 = at(t); if (s0 >= N) return;
+      const D = sr / mtof(m) - 0.5;
+      let Li = Math.floor(D), fr = D - Li; if (fr < 0.2) { Li--; fr++; }
+      const C = (1 - fr) / (1 + fr), buf = new Float32Array(Li), n = Math.min(N - s0, at(cfg.ksLen || 0.8));
+      const o = (r() * 65536) | 0, br = cfg.ksBright || 0.6, fb = cfg.ksDecay || 0.995, gl = panL(pan), gr = panR(pan);
+      let lp = 0, mean = 0;
+      for (let j = 0; j < Li; j++) { lp += (nz[(o + j) & 65535] - lp) * br; buf[j] = lp; mean += lp; }   // 拨的那一下：磨圆一点的噪声
+      mean /= Li; for (let j = 0; j < Li; j++) buf[j] -= mean;
+      sent = true;
+      let p = 0, last = 0, ax = 0, ay = 0;
+      const fadeS = Math.min(n, at(0.03)), atkS = Math.max(1, at(0.0015));   // 1.5 ms 起音，避免咔哒声
+      for (let j = 0; j < n; j++) {
+        const v = buf[p], avg = 0.5 * (v + last); last = v;
+        const ap = C * avg + ax - C * ay; ax = avg; ay = ap;
+        buf[p] = ap * fb; if (++p === Li) p = 0;
+        const x = v * vol * (j < atkS ? j / atkS : j > n - fadeS ? (n - j) / fadeS : 1), i = s0 + j;
+        L[i] += x * gl; R[i] += x * gr; S[i] += x * SEND;
+      }
+    }
     function pluck(t, m, vol, pan) {
+      if (cfg.arpWave === 'ks') return ks(t, m, vol * (cfg.ksVol || 1.6), pan);
       const s0 = at(t); if (s0 >= N) return;
       const e = new Env(sr, 0.002, vol, 0.18), n = Math.min(N - s0, e.aS + e.dS);
       const d = mtof(m) / sr, bq = new BQ(sr), sw = at(0.16), gl = panL(pan), gr = panR(pan);
@@ -723,7 +761,7 @@ function SYNTH() {
         L[i] += yl * pm; R[i] += yr * pm; S[i] += (yl + yr) * 0.5 * SEND;
       }
     }
-    const C7 = Math.pow(2, 7 / 1200);
+    const C7 = Math.pow(2, 7 / 1200), LB = cfg.leadBright || 1;
     function lead(t, m, dur, vol) {
       const s0 = at(t); if (s0 >= N) return;
       const aS = Math.max(1, at(0.012)), hS = Math.max(aS + 1, at(Math.max(0.013, dur * 0.7))), eS = Math.max(hS + 1, at(dur + 0.1));
@@ -734,7 +772,7 @@ function SYNTH() {
       for (let j = 0; j < n; j++) {
         const i = s0 + j;
         if ((j & 15) === 0) {
-          bq.set(0, j < sw ? 4800 * Math.pow(1700 / 4800, j / sw) : 1700, Q1);
+          bq.set(0, (j < sw ? 4800 * Math.pow(1700 / 4800, j / sw) : 1700) * LB, Q1);
           const vib = Math.pow(2, 8 / 1200 * Math.sin(TAU * 5.3 * i / sr));      // 5.3 Hz、±8 音分的颤音
           d1 = f * vib * C7 / sr; d2 = f * vib / C7 / sr;
         }
@@ -746,7 +784,7 @@ function SYNTH() {
     }
     const arp = (i, t, ch, vol, up) => {
       const idx = cfg.arpOrder[i % cfg.arpOrder.length];
-      pluck(t, ch[idx % 3] + 12 * Math.floor(idx / 3) + up, vol, i % 2 ? 0.28 : -0.28);
+      pluck(t, ch[idx % 3] + 12 * Math.floor(idx / 3) + up, vol * (cfg.arpVol || 1), i % 2 ? 0.28 : -0.28);
     };
     const bassNote = (ch, bp) => {
       let m = ch[0] - 12; while (m > 52) m -= 12; while (m < 40) m += 12;            // 贝斯固定在 E2–E3，手机外放也听得见
@@ -760,7 +798,7 @@ function SYNTH() {
       const brk = bar === 15 && i >= 12;                    // 段落末尾留一个小空拍
       const arpOn = cfg.arpPat[i % cfg.arpPat.length] !== '.';
       if (stem === 0) {
-        if (i === 0) pad(t, B ? ch.map(n => n - 12).concat(ch[0]) : ch.map(n => n - 12), sp * 16, 0.05);
+        if (i === 0 && cfg.padVol !== 0) pad(t, B ? ch.map(n => n - 12).concat(ch[0]) : ch.map(n => n - 12), sp * 16, cfg.padVol || 0.05);
         if (i % 2 === 0 && arpOn) arp(i, t, ch, 0.06, 0);
         if (D.hat[i] === 'x') hat(t, 0.55, false);
       } else if (stem === 1) {
@@ -780,7 +818,7 @@ function SYNTH() {
       } else {
         if (D.hat[i] === '.') hat(t, 0.42, false);
         if (arpOn) arp(i, t, ch, 0.038, 12);
-        if (s === 7 * 16 || s === 15 * 16) riser(t, sp * 16);
+        if (KIT !== 'soft' && (s === 7 * 16 || s === 15 * 16)) riser(t, sp * 16);
         if (s === 128) drop(t);
       }
     }
@@ -821,7 +859,7 @@ function SYNTH() {
   return { renderSong, reverb, _test: { osc, BQ, Env } };
 }
 
-// ================= 五张地图各自的原创曲风 =================
+// ================= 五张地图各自的原创曲风（霓虹电子 / 手绘原声 / 动画片头 / 五声古风 / 8-bit）=================
 // 鼓型字符串：16 格 = 1 小节。x 击打，o 开镲，g 鬼音，. 休止
 // prog / progB：A 段 / B 段的和弦级数（音阶内的三和弦）；pent：吃晶石音效用的五声音阶
 const SONGS = {
@@ -834,40 +872,42 @@ const SONGS = {
     leadWave: 'square', leadVol: 0.075, leadOct: 0, liftB: true,
     rhythms: ['x.x.x-x.x---x.x.', 'x-x.x.x---x.x.x.', 'x.x.x-x.x.x.x---', 'x---x.x.x-x.x...'],
   },
-  // 深海航道：带摇摆的 chillwave，D 多利亚
-  ocean: {
-    bpm: 112, root: 50, scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 4], progB: [2, 3, 1, 4], seed: 21, swing: 0.18, pent: [0, 3, 5, 7, 10],
-    drums: { kick: 'x.....x...x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.xo' },
-    bassPat: 'x.....x.o.x...5.', bassWave: 'triangle', bassCut: 700,
-    arpPat: 'x.xx', arpOrder: [0, 2, 4, 1, 3, 5], arpWave: 'triangle',
-    leadWave: 'triangle', leadVol: 0.12, leadOct: 12, liftB: false,
-    rhythms: ['x---x.x-----x.x.', 'x.x.x---x-------', 'x---x---x.x.x---', 'x.x.x.x.x-------'],
+  // 涂鸦本：轻快的原声小品，C 大调，带摇摆；尤克里里似的拨弦 + 拍手
+  sketch: {
+    bpm: 116, root: 60, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3], progB: [3, 4, 5, 4], seed: 1207, swing: 0.2, pent: [0, 2, 4, 7, 9],
+    drums: { kick: 'x.....x...x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.' },
+    bassPat: 'x...x.o...x.5...', bassWave: 'triangle', bassCut: 900,
+    arpPat: 'x.xxx.xx', arpOrder: [0, 1, 2, 1, 3, 2], arpWave: 'ks', ksDecay: 0.992, ksLen: 0.5, ksBright: 0.7,
+    leadWave: 'triangle', leadVol: 0.11, leadOct: 0, liftB: false, clap: true,
+    rhythms: ['x.x.x---x.x.x---', 'x---x.x.x.x-----', 'x.x.x.x.x---x.x.', 'x-x.x---x.x.x---'],
   },
-  // 落日沙丘：E 弗里几亚属音阶 + 律动鼓，带一点异域感
-  desert: {
-    bpm: 124, root: 52, scale: [0, 1, 4, 5, 7, 8, 10], prog: [0, 1, 0, 6], progB: [3, 6, 1, 1], seed: 99, pent: [0, 4, 5, 7, 10],
-    drums: { kick: 'x..x..x...x..x..', snare: '....x..g....x...', hat: 'x.xxx.xxx.xxx.xx' },
-    bassPat: 'x..x..o...x..5..', bassWave: 'square', bassCut: 800,
-    arpPat: 'x.x.x.x.', arpOrder: [0, 1, 2, 4], arpWave: 'sawtooth',
-    leadWave: 'sawtooth', leadVol: 0.065, leadOct: 0, liftB: false, clap: true,
-    rhythms: ['x-x.x---x.x.x---', 'x.x-x.x-x---x...', 'x---x.x.x-x-x...', 'x.x.x.x.x---x---'],
+  // 晴空之上：明亮的动画片头曲风格，A 大调，八度跳的贝斯 + 16 分琶音
+  anime: {
+    bpm: 148, root: 57, scale: [0, 2, 4, 5, 7, 9, 11], prog: [3, 4, 2, 5], progB: [5, 3, 0, 4], seed: 4242, pent: [0, 2, 4, 7, 9],
+    drums: { kick: 'x.....x.x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.xo' },
+    bassPat: 'xoxoxoxoxoxoxoxo', bassPatB: 'xoxoxoxoxoxox.xo', bassWave: 'sawtooth', bassCut: 1300,
+    arpPat: 'xxxxxxxxxxxxxxxx', arpOrder: [0, 1, 2, 3, 2, 1], arpWave: 'square',
+    leadWave: 'sawtooth', leadVol: 0.085, leadOct: 0, liftB: true,
+    rhythms: ['x.x.x-x.x---x.x.', 'x-x.x.x-x---x.x.', 'x.x.x.x.x-x-x---', 'x---x.x.x.x.x...'],
   },
-  // 极光雪原：C 利底亚，空灵大调，晶莹的琶音
-  snow: {
-    bpm: 120, root: 60, scale: [0, 2, 4, 6, 7, 9, 11], prog: [0, 1, 5, 4], progB: [5, 4, 1, 1], seed: 314, pent: [0, 2, 4, 7, 9],
-    drums: { kick: 'x.......x.x.....', snare: '....x.......x...', hat: '..x...x...x...x.' },
-    bassPat: 'x.......x.o.....', bassWave: 'sine', bassCut: 600,
-    arpPat: 'xxxxxxxxxxxxxxxx', arpOrder: [0, 2, 4, 5, 4, 2], arpWave: 'triangle',
-    leadWave: 'triangle', leadVol: 0.12, leadOct: 0, liftB: true,
-    rhythms: ['x---x---x.x.x---', 'x.x.x---x-------', 'x---x.x-x---x.x.', 'x-------x---x---'],
+  // 水墨山水：五声音阶的古风小调（D 宫）；古筝似的拨弦 + 笛子似的长音，木鱼、沙锤代替军鼓和镲
+  ink: {
+    bpm: 100, root: 50, scale: [0, 2, 4, 7, 9], prog: [0, 3, 4, 1], progB: [3, 4, 0, 1], seed: 808, pent: [0, 2, 4, 7, 9],
+    kit: 'soft', wet: 1.25, padVol: 0.035,
+    drums: { kick: 'x.......x.x.....', snare: '...x.....x....x.', hat: '..x...x...x...x.' },
+    bassPat: 'x.......x...5...', bassWave: 'sine', bassCut: 500,
+    arpPat: 'x.x.xx.x', arpOrder: [0, 1, 2, 3, 4, 5, 4, 3], arpWave: 'ks', ksDecay: 0.997, ksLen: 1.1, ksBright: 0.55,
+    leadWave: 'sine', leadVol: 0.085, leadOct: 12, liftB: false,
+    rhythms: ['x---x-x-x-------', 'x.x.x---x---x---', 'x-------x.x.x---', 'x---x---x-x-x---'],
   },
-  // 星际穿梭：高速电子，F# 和声小调，16 分贝斯
-  space: {
-    bpm: 145, root: 54, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 5, 3, 4], progB: [5, 3, 0, 4], seed: 2048, pent: [0, 2, 3, 7, 8],
-    drums: { kick: 'x...x...x...x...', snare: '....x.......x.gx', hat: 'xxoxxxoxxxoxxxox' },
-    bassPat: 'xxoxxxoxxxoxxxox', bassWave: 'sawtooth', bassCut: 1400,
-    arpPat: 'xxxxxxxxxxxxxxxx', arpOrder: [0, 1, 2, 3, 4, 5, 4, 3], arpWave: 'square',
-    leadWave: 'sawtooth', leadVol: 0.065, leadOct: 0, liftB: true,
-    rhythms: ['x.x.x.x.x.x.x-x.', 'x-x.x.x.x.x.x---', 'x.x.x-x.x.x.x.x.', 'x---x.x.x.x.x---'],
+  // 像素原野：8-bit 风格的轻快小曲，G 大调；25% 脉冲波主旋律 + 方波琶音 + 三角波贝斯，几乎不加混响
+  pixel: {
+    bpm: 150, root: 55, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 3, 4, 0], progB: [5, 3, 1, 4], seed: 3131, pent: [0, 2, 4, 7, 9],
+    kit: 'chip', wet: 0.35, padVol: 0,
+    drums: { kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.' },
+    bassPat: 'x.x.x.x.x.x.x.x.', bassPatB: 'xoxox.x.xoxox.x.', bassWave: 'triangle', bassCut: 2400,
+    arpPat: 'xxxxxxxxxxxxxxxx', arpOrder: [0, 1, 2], arpWave: 'square', arpVol: 2,
+    leadWave: 'pulse', leadVol: 0.06, leadOct: 0, leadBright: 1.6, liftB: true,
+    rhythms: ['x.x.x.x-x.x.x---', 'x-x.x.x.x---x.x.', 'x.x.x---x.x.x.x.', 'x---x-x-x.x.x---'],
   },
 };
