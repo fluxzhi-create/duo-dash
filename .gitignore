@@ -5,3 +5,7 @@ ios/DerivedData/
 *.xcuserstate
 xcuserdata/
 .DS_Store
+
+# Capacitor 生成的指向 node_modules 的链接（npx cap sync ios 会自动重建）。
+# 提交到仓库里会是断链，GitHub Pages 打包时会因此失败。
+ios/App/CapApp-SPM/symlinks/

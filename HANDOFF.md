@@ -11,6 +11,7 @@ Duo Dash（双行疾驰）：双线操控反应类小游戏，竖屏，目标是
   - `www/music.js`：音频引擎 + 每张地图的曲子参数（`SONGS`），无音频文件
 - iOS 打包：Capacitor 9（Swift Package Manager），工程在 `ios/`，配置在 `capacitor.config.json`
   - 需要 Node.js 24+；`npm install` → `npx cap sync ios` → `npx cap open ios`
+  - `ios/App/CapApp-SPM/symlinks/capacitor-ios`（指向 node_modules 的链接）不进仓库，由 `npx cap sync ios` 自动生成；它在仓库里会是断链，导致 GitHub Pages 打包失败
   - Info.plist 已设：仅竖屏、隐藏状态栏、arm64、`ITSAppUsesNonExemptEncryption=false`、街机游戏分类
   - 仅 iPhone（`TARGETED_DEVICE_FAMILY = 1`）
   - 插件：@capacitor/haptics（game.js 里通过 `window.Capacitor.Plugins.Haptics` 调用，网页里自动跳过）、@capacitor/status-bar
@@ -49,8 +50,7 @@ Duo Dash（双行疾驰）：双线操控反应类小游戏，竖屏，目标是
 - 4 种屏幕高度（iPhone 13 / SE，App 内和 Safari 内）主页都能完整显示
 
 ## 未完成 / 待办
-1. **GitHub Pages 网页试玩还是 404**：Settings → Pages 已设为 Deploy from a branch / main / (root)，也推过新提交，但站点仍返回 404。根目录 `index.html` 会跳转到 `www/`，并有 `.nojekyll`。需要去仓库 Actions 页看 "pages build and deployment" 是否运行或失败。
-2. 还没在 Xcode / 真机上跑过（之前的环境没有 Mac）。真机请重点试：静音键开着有没有声音、切后台再回来、来电打断后声音是否恢复
-3. 上架：改 appId、Signing、Archive 上传、填 App Store Connect（步骤见 README.md）
-4. 中国大陆区上架需要游戏版号和 ICP 备案，建议先不选大陆区，大陆用户用 TestFlight 测试
-5. 可选：Game Center 排行榜、更多道具 / 模式，用来降低 4.3 换皮被拒的风险
+1. 还没在 Xcode / 真机上跑过（之前的环境没有 Mac）。真机请重点试：静音键开着有没有声音、切后台再回来、来电打断后声音是否恢复
+2. 上架：改 appId、Signing、Archive 上传、填 App Store Connect（步骤见 README.md）
+3. 中国大陆区上架需要游戏版号和 ICP 备案，建议先不选大陆区，大陆用户用 TestFlight 测试
+4. 可选：Game Center 排行榜、更多道具 / 模式，用来降低 4.3 换皮被拒的风险
