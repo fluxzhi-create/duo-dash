@@ -95,7 +95,7 @@
   #cHud { display: none; padding: 6px 18px 0; pointer-events: none; }
   #cHud.show { display: block; }
   #feverBar { height: 8px; border-radius: 5px; background: rgba(255,255,255,.15); overflow: hidden; position: relative; }
-  #feverBar i { display: block; height: 100%; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--a), var(--b)); transition: width .15s; }
+  #feverBar i { display: block; height: 100%; width: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--a), var(--b)); transform-origin: 0 50%; transform: scaleX(0); transition: transform .15s linear; will-change: transform; }
   #feverBar.on i { background: linear-gradient(90deg,#ff3d3d,#ffd54a,#4dff88,#4dc3ff,#c34dff); background-size: 200% 100%; animation: rainbow .6s linear infinite; }
   @keyframes rainbow { to { background-position: 200% 0; } }
   .hudRow { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 6px; gap: 8px; }
@@ -120,7 +120,8 @@
   .overMode { font-size: 12px; opacity: .6; letter-spacing: 2px; margin-bottom: 4px; }
 
   /* 商店 / 任务 */
-  .wide { width: min(92vw, 380px); max-height: 82vh; overflow-y: auto; }
+  .wide { width: min(92vw, 380px); max-height: 86vh; max-height: calc(100dvh - var(--safe-top) - var(--safe-bot) - 24px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 22px 20px 20px; }
+  .wide h2 { font-size: 30px; margin-bottom: 10px; }
   .panel .sub { opacity: .75; margin: -6px 0 14px; font-size: 14px; }
   #skinGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-bottom: 8px; }
   .skin { background: rgba(255,255,255,.08); border-radius: 16px; padding: 8px 4px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 2px solid transparent; }
@@ -135,6 +136,58 @@
   #missionList li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 4px; border-bottom: 1px solid rgba(255,255,255,.12); font-size: 15px; }
   #missionList b { color: #ffd54a; white-space: nowrap; }
   #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
+
+  /* 矮屏幕（Safari 带工具栏、iPhone SE 等）：主页整体收紧，底部按钮不被切掉 */
+  @media (max-height: 760px) {
+    #menu { padding-top: calc(var(--safe-top) + 18px); padding-bottom: calc(var(--safe-bot) + 14px); }
+    .title h1 { font-size: 46px; }
+    .title p { margin-top: 6px; font-size: 13px; }
+    #mascot { width: 72px; height: 72px; }
+    .pupWrap { margin: -4px 0 -6px; }
+    .card { padding: 12px 10px; }
+    .card .name { font-size: 24px; margin: 2px 0 4px; }
+    .card .dots { margin-top: 8px; }
+    .bottom { gap: 11px; }
+    .play { width: 80px; height: 80px; }
+    .play svg { width: 34px; height: 34px; }
+    .icon { width: 44px; height: 44px; }
+  }
+  @media (max-height: 600px) {
+    .title h1 { font-size: 36px; }
+    .title p { display: none; }
+    .pupWrap { display: none; }
+    .card .en { display: none; }
+    .modeDesc { display: none; }
+    .play { width: 68px; height: 68px; }
+  }
+  /* 小号分段按钮（标签页 / 左右选择）*/
+  .seg.mini { width: max-content; max-width: 100%; margin: 0 auto 12px; }
+  .seg.mini button { padding: 6px 14px; min-height: 34px; font-size: 13.5px; }
+  /* 图解玩法 */
+  .hpage { display: none; text-align: left; }
+  .hpage.show { display: block; animation: fadeUp .22s ease-out; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } }
+  .ill { display: block; width: 100%; height: 156px; border-radius: 16px; margin-bottom: 8px; border: 1px solid rgba(255,255,255,.12); }
+  .lead { margin: 0 0 4px; font-size: 14px; line-height: 1.5; opacity: .9; text-align: center; }
+  .hrow { display: flex; align-items: center; gap: 12px; padding: 7px 2px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .hrow:last-child { border-bottom: 0; }
+  .hrow canvas { width: 46px; height: 46px; flex: none; }
+  .hrow b, .swap b { display: block; font-size: 15px; }
+  .hrow span, .swap span { display: block; font-size: 12.5px; opacity: .75; margin-top: 1px; line-height: 1.4; }
+  .hsec { font-size: 12px; letter-spacing: 1px; opacity: .6; margin: 10px 0 6px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; text-align: center; }
+  .grid4 > div { background: rgba(255,255,255,.06); border-radius: 12px; padding: 7px 2px 6px; }
+  .grid4 canvas { width: 42px; height: 42px; display: block; margin: 0 auto 2px; }
+  .grid4 b { display: block; font-size: 12.5px; }
+  .grid4 span { display: block; font-size: 10.5px; opacity: .7; }
+  .swap { display: flex; align-items: center; gap: 6px; padding: 6px 2px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .swap canvas { width: 40px; height: 40px; flex: none; }
+  .swap i { font-style: normal; opacity: .55; font-weight: 800; }
+  .swap div { margin-left: 6px; }
+  .note { font-size: 12.5px; line-height: 1.6; opacity: .9; background: rgba(255,255,255,.07); border-radius: 12px; padding: 10px 12px; margin-top: 10px; }
+  /* 飞梭库预览 */
+  #shopPreview { display: block; width: 100%; height: 148px; border-radius: 16px; margin: 0 0 6px; border: 1px solid rgba(255,255,255,.12); }
+  .cap { font-size: 12.5px; opacity: .85; min-height: 18px; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -215,23 +268,48 @@
 </div>
 
 <div id="help" class="layer">
-  <div class="panel wide">
+  <div class="panel wide" id="helpPanel">
     <h2>玩法</h2>
-    <div style="text-align:left;line-height:1.7;font-size:16px;margin-bottom:18px">
-      · 你同时驾驶<b style="color:var(--a)">左</b>、<b style="color:var(--b)">右</b>两艘飞梭<br>
-      · 点屏幕左半边 / 右半边，让对应飞梭换道<br>
-      · <b>◆ 能量晶石</b>：必须吃到，漏掉就结束<br>
-      · <b>✸ 尖刺雷</b>：千万别碰<br>
-      · 速度会越来越快，分数越高解锁越多地图（创意版门槛是经典版的 3 倍）
-      <div style="margin-top:12px;font-weight:800;color:#ffd54a">创意版额外玩法</div>
-      · <b>道具</b>：护盾（挡一次）、磁铁（自动吸晶石）、慢动作、双倍得分<br>
-      · <b>金晶石</b>：+3 分、+5 晶币，漏掉不算输<br>
-      · <b>漂移雷</b>：带虚线圈和箭头，会突然换道<br>
-      · <b>狂热条</b>：吃晶石攒满后进入狂热，得分翻倍，能撞碎尖刺雷<br>
-      · <b>随机事件</b>：镜像反转、晶石雨、极速冲刺、迷雾<br>
-      · 吃晶石、完成任务赚 <b style="color:#ffd54a">◆ 晶币</b>，在飞梭库换外观<br>
-      · 在飞梭库选<b>牧牧</b>（小狗），晶石会变成骨头 🦴
+    <div class="seg mini" id="helpTabs"><button id="helpTab0" data-t="0">基础</button><button id="helpTab1" data-t="1">创意版</button><button id="helpTab2" data-t="2">牧牧</button></div>
+
+    <div class="hpage" data-p="0">
+      <canvas class="ill" data-ico="controls" aria-label="点左半边让左边换道，点右半边让右边换道"></canvas>
+      <p class="lead">同时驾驶<b style="color:var(--a)">左</b>、<b style="color:var(--b)">右</b>两艘飞梭：点哪半边，哪边换道</p>
+      <div class="hrow"><canvas data-ico="gem"></canvas><div><b>能量晶石</b><span>必须吃到，漏掉一颗就结束</span></div></div>
+      <div class="hrow"><canvas data-ico="mine"></canvas><div><b>尖刺雷</b><span>千万别碰</span></div></div>
+      <div class="hrow"><canvas data-ico="speed"></canvas><div><b>越来越快</b><span>分数越高解锁越多地图（创意版门槛是经典版的 3 倍）</span></div></div>
     </div>
+
+    <div class="hpage" data-p="1">
+      <div class="hsec">道具 · 碰到就生效</div>
+      <div class="grid4">
+        <div><canvas data-ico="shield"></canvas><b>护盾</b><span>挡一次</span></div>
+        <div><canvas data-ico="magnet"></canvas><b>磁铁</b><span>自动吸晶石</span></div>
+        <div><canvas data-ico="slow"></canvas><b>慢动作</b><span>世界变慢</span></div>
+        <div><canvas data-ico="double"></canvas><b>双倍</b><span>得分 ×2</span></div>
+      </div>
+      <div class="hrow"><canvas data-ico="gold"></canvas><div><b>金晶石</b><span>+3 分、+5 晶币，漏掉不算输</span></div></div>
+      <div class="hrow"><canvas data-ico="drift"></canvas><div><b>漂移雷</b><span>带虚线圈和箭头，会突然换道</span></div></div>
+      <div class="hrow"><canvas data-ico="fever"></canvas><div><b>狂热条</b><span>吃晶石攒满 → 得分翻倍，还能撞碎尖刺雷</span></div></div>
+      <div class="hsec">随机事件 · 出现前有横幅预警</div>
+      <div class="grid4">
+        <div><canvas data-ico="mirror"></canvas><b>镜像</b><span>左右操作互换</span></div>
+        <div><canvas data-ico="meteor"></canvas><b>晶石雨</b><span>漏了不算输</span></div>
+        <div><canvas data-ico="rush"></canvas><b>冲刺</b><span>速度暴涨</span></div>
+        <div><canvas data-ico="fog"></canvas><b>迷雾</b><span>前方看不清</span></div>
+      </div>
+      <div class="hrow"><canvas data-ico="coin"></canvas><div><b>晶币</b><span>吃晶石、做任务赚，去飞梭库换外观</span></div></div>
+    </div>
+
+    <div class="hpage" data-p="2">
+      <canvas class="ill" data-ico="pupscene" aria-label="左边换成牧牧后吃骨头，右边的飞梭照样吃晶石"></canvas>
+      <div class="hsec">给某一边换上牧牧，那一边会变成：</div>
+      <div class="swap"><canvas data-ico="ship"></canvas><i>→</i><canvas data-ico="pup"></canvas><div><b>飞梭变成牧牧</b><span>操作完全一样</span></div></div>
+      <div class="swap"><canvas data-ico="gem"></canvas><i>→</i><canvas data-ico="bone"></canvas><div><b>晶石变成骨头</b><span>规则不变：骨头也必须吃到</span></div></div>
+      <div class="swap"><canvas data-ico="gold"></canvas><i>→</i><canvas data-ico="goldbone"></canvas><div><b>金晶石变成金骨头</b><span>创意版里一样 +3 分 +5 晶币</span></div></div>
+      <div class="note">在「飞梭库」里可以选<b>只换左边</b>、<b>只换右边</b>或<b>两边一起</b>。尖刺雷不变，照样要躲。<br>点主页上的牧牧它会“汪！”，进入狂热时也会叫一声。</div>
+    </div>
+
     <button class="bigbtn" id="helpClose">知道了</button>
   </div>
 </div>
@@ -240,6 +318,9 @@
   <div class="panel wide">
     <h2>飞梭库</h2>
     <div class="sub">拥有 <b id="shopCoins" style="color:#ffd54a">◆ 0</b> · 外观两种模式通用</div>
+    <canvas id="shopPreview" aria-label="外观预览"></canvas>
+    <div class="cap" id="previewCap"></div>
+    <div class="seg mini" id="sideSeg"><button id="sideL" data-s="L">只换左边</button><button id="sideBoth" data-s="both">两边一起</button><button id="sideR" data-s="R">只换右边</button></div>
     <div id="skinGrid"></div>
     <div id="shopTip"></div>
     <button class="bigbtn" id="shopClose">返回</button>
